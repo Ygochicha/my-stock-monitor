@@ -1,7 +1,11 @@
 {
   "portfolio": [],
   "watchlists": {
-    "weekly_trend": [],
+    "weekly_trend": [
+      "2395",
+      "2049",
+      "6526"
+    ],
     "surge_week": [
       "2395",
       "2049",
