@@ -1,0 +1,5 @@
+shioaji
+FinMind
+pandas
+numpy
+requests
