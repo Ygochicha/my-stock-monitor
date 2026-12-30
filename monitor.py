@@ -428,7 +428,7 @@ def fetch_institutional_official(dt: datetime) -> dict[str, dict]:
     roc_year = dt.year - 1911
     date_tpex = f"{roc_year}/{dt.strftime('%m/%d')}"
     tpex_urls = [
-        f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={date_tpex}&response=json",
+        f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily§=EW&date={date_tpex}&response=json",
         f"https://www.tpex.org.tw/web/stock/3insti/daily_trade/3itrade_hedge_result.php?l=zh-tw&se=EW&t=D&d={date_tpex}&o=json",
     ]
     for url in tpex_urls:
@@ -1009,4 +1009,716 @@ def fetch_snapshots_shioaji(api: sj.Shioaji, codes: list[str]) -> tuple[dict[str
                     "open": clean_num(to_float(getattr(snap, "open", None)) or close, 2),
                     "high": clean_num(to_float(getattr(snap, "high", None)) or close, 2),
                     "low": clean_num(to_float(getattr(snap, "low", None)) or close, 2),
-                    "change
+                    "change_rate": clean_num(chg_rate or 0.0, 2),
+                    "volume": to_int(getattr(snap, "total_volume", 0)),
+                    "amount": to_int(getattr(snap, "total_amount", 0)),
+                }
+    except Exception as e:
+        print(f"Shioaji 抓取行情失敗: {e}")
+    return results, name_map
+
+
+def collect_all_codes(portfolio: list[dict], watchlists: dict[str, list[str]]) -> list[str]:
+    return sorted(
+        set(
+            [str(h["code"]).strip() for h in portfolio if h.get("code")]
+            + [str(c).strip() for lst in watchlists.values() for c in lst if str(c).strip()]
+        )
+    )
+
+
+# ================= 警報去重紀錄器 =================
+class AlertManager:
+    STICKY_PREFIXES = ("CLOSE|", "FS|", "TN|", "ONCE|")
+
+    def __init__(self, data: dict, now_tw: datetime):
+        self.data = data
+        self.time_str = now_tw.strftime("%H:%M")
+        self.sent_keys: set[str] = set(data["state"].get("sent_alert_keys", []))
+        self.seen_active_keys: set[str] = set()
+        self.new_alerts: list[dict] = []
+
+    def fire(
+        self,
+        dedup_key: str,
+        source: str,
+        code: str,
+        name: str,
+        message: str,
+        persistent: bool = False,
+    ) -> None:
+        self.seen_active_keys.add(dedup_key)
+        if not persistent and dedup_key in self.sent_keys:
+            return
+        if not persistent:
+            self.sent_keys.add(dedup_key)
+        rec = {
+            "time": self.time_str,
+            "source": source,
+            "code": code,
+            "name": name,
+            "message": message,
+        }
+        self.new_alerts.append(rec)
+        self.data.setdefault("alerts_today", []).append(rec)
+
+    def finalize(self, update_active_recovery: bool = True) -> None:
+        if update_active_recovery:
+            kept = {
+                k for k in self.sent_keys
+                if k in self.seen_active_keys or k.startswith(self.STICKY_PREFIXES)
+            }
+            self.data["state"]["sent_alert_keys"] = sorted(kept)
+        else:
+            self.data["state"]["sent_alert_keys"] = sorted(self.sent_keys)
+
+
+# ================= 休市日防呆（09:10 以後判定） =================
+def check_is_trading_day(now_tw: datetime, mis_idx: dict[str, dict]) -> bool:
+    if now_tw.weekday() >= 5:
+        return False
+    hhmm = now_tw.hour * 100 + now_tw.minute
+    today_compact = now_tw.strftime("%Y%m%d")
+    tse_date = mis_idx.get("tse", {}).get("date", "")
+    if hhmm >= 910:
+        if len(tse_date) == 8:
+            return tse_date == today_compact
+        if hhmm >= 1500:
+            return len(fetch_daily_quotes_official(now_tw)) >= 100
+    return True
+
+
+def format_wind_header(mw: dict) -> str:
+    tse = mw.get("tse", {})
+    otc = mw.get("otc", {})
+    return (
+        f"[加權] {tse.get('wind', '-')}（{tse.get('delta_text', '-')}）｜"
+        f"{tse.get('cycle', '-')} {tse.get('bias_pct', '-')}%\n"
+        f"[櫃買] {otc.get('wind', '-')}（{otc.get('delta_text', '-')}）｜"
+        f"{otc.get('cycle', '-')} {otc.get('bias_pct', '-')}%"
+    )
+
+
+# ================= 主程式 =================
+def main() -> None:
+    now_tw = datetime.now(TW_TZ)
+    today_str = now_tw.strftime("%Y-%m-%d")
+    hhmm = now_tw.hour * 100 + now_tw.minute
+    is_manual = EVENT_NAME == "workflow_dispatch"
+    is_friday = now_tw.weekday() == 4
+
+    data = load_data()
+    muted = bool(data.get("settings", {}).get("muted", False))
+
+    # 換日自動重置當日警報與旗標（保留 growth_10 持股的 notified_keys）
+    if data["state"].get("date") != today_str:
+        data["state"]["date"] = today_str
+        data["state"]["sent_alert_keys"] = []
+        data["alerts_today"] = []
+
+    mis_idx = fetch_twse_mis_indices()
+    is_trading = check_is_trading_day(now_tw, mis_idx)
+
+    if not is_manual and not is_trading:
+        print(f"今日 ({today_str}) 台股休市，略過排程執行。")
+        return
+
+    # 決定執行模式
+    if RUN_MODE == "after_market":
+        do_intraday = False
+        do_after_market = True
+    elif RUN_MODE == "intraday":
+        do_intraday = True
+        do_after_market = False
+    else:  # auto
+        if hhmm >= 1700 and data["state"].get("foreign_stealth_done_date") != today_str:
+            do_intraday = False
+            do_after_market = True
+        else:
+            do_intraday = True
+            do_after_market = False
+
+    # 尾盤狀態判定：13:25 以後（搭配 CLOSE| 前綴當日去重，避免重整後標籤消失）
+    is_closing_eval = do_intraday and hhmm >= 1325
+    # 成值新上榜：每日僅交易日早上第一次掃描（>= 09:00 且今日尚未執行）執行一次
+    should_run_turnover_new = (
+        do_intraday
+        and is_trading
+        and hhmm >= 900
+        and data["state"].get("turnover_new_done_date") != today_str
+    )
+
+    print(
+        f"啟動監控 | 時間: {now_tw.strftime('%Y-%m-%d %H:%M')} | 觸發: {EVENT_NAME} | "
+        f"模式: {RUN_MODE} (盤中={do_intraday}, 尾盤={is_closing_eval}, 成值新上榜={should_run_turnover_new}, "
+        f"外資偷買={do_after_market}) | 交易日={is_trading} | 靜音={muted}"
+    )
+
+    dl = get_finmind_loader()
+    alert_mgr = AlertManager(data, now_tw)
+    watchlists = data["watchlists"]
+    portfolio = data["portfolio"]
+    stock_names = data["stock_names"]
+
+    # ---------- 模式 A：盤後「外資偷買」（每日 18:00 累積制） ----------
+    if do_after_market:
+        ok, fs_matched, official_stocks = run_foreign_stealth_screen(
+            data, dl, now_tw, is_manual=is_manual
+        )
+        if not ok:
+            print("外資偷買本輪未取得完整數據，保留原資料結束。")
+            return
+
+        # 同步更新大盤風度圖與所有股池／持股最新報價與中文名稱
+        api = None
+        all_codes = collect_all_codes(portfolio, watchlists)
+        quotes: dict[str, dict] = {}
+        if SHIOAJI_API_KEY and SHIOAJI_SECRET_KEY:
+            api = sj.Shioaji(simulation=False)
+            try:
+                api.login(api_key=SHIOAJI_API_KEY, secret_key=SHIOAJI_SECRET_KEY)
+                data["market_wind"] = compute_market_wind(api, dl, mis_idx, now_tw)
+                quotes, fetched_names = fetch_snapshots_shioaji(api, all_codes)
+                for c, n in fetched_names.items():
+                    if n:
+                        stock_names[c] = n
+            except Exception as e:
+                print(f"Shioaji 盤後連線失敗（改用官方／FinMind 備援）: {e}")
+                data["market_wind"] = compute_market_wind(None, dl, mis_idx, now_tw)
+            finally:
+                try:
+                    api.logout()
+                except Exception:
+                    pass
+        else:
+            data["market_wind"] = compute_market_wind(None, dl, mis_idx, now_tw)
+
+        # Shioaji 缺漏時以官方當日收盤報表補齊報價與中文名稱
+        for c in all_codes:
+            if c not in quotes and c in official_stocks:
+                s = official_stocks[c]
+                quotes[c] = {
+                    "name": s["name"],
+                    "close": clean_num(s["close"], 2),
+                    "prev_close": data.get("quotes", {}).get(c, {}).get("prev_close"),
+                    "open": clean_num(s["open"], 2),
+                    "high": clean_num(s["high"], 2),
+                    "low": clean_num(s["low"], 2),
+                    "change_rate": data.get("quotes", {}).get(c, {}).get("change_rate", 0.0),
+                    "volume": int(s["volume_shares"] // 1000),
+                    "amount": s["amount"],
+                }
+                if s["name"]:
+                    stock_names[c] = s["name"]
+            elif c in quotes and quotes[c].get("name"):
+                stock_names[c] = quotes[c]["name"]
+
+        merged_quotes = dict(data.get("quotes", {}))
+        for c in all_codes:
+            if c in quotes:
+                merged_quotes[c] = quotes[c]
+        data["quotes"] = {c: merged_quotes[c] for c in all_codes if c in merged_quotes}
+
+        # 更新既有持股的現價／純價差損益（保留盤後既有狀態標籤）
+        pstatus = data.setdefault("portfolio_status", {})
+        for h in portfolio:
+            hid, code = h["id"], h["code"]
+            q = data["quotes"].get(code)
+            if not q or not q.get("close"):
+                continue
+            price = float(q["close"])
+            avg_cost = float(h.get("avg_cost") or 0.0)
+            shares = int(h.get("shares") or 0)
+            pnl_amt = (price - avg_cost) * shares if (avg_cost > 0 and shares > 0) else 0.0
+            pnl_pct = (price - avg_cost) / avg_cost * 100.0 if avg_cost > 0 else 0.0
+            prev_st = pstatus.get(hid, {})
+            default_tag = "持有中" if h.get("strategy") == "growth_10" else "正常"
+            pstatus[hid] = {
+                "code": code,
+                "name": stock_names.get(code, ""),
+                "strategy": h.get("strategy", "weekly_trend"),
+                "close": clean_num(price, 2),
+                "pnl_amt": clean_num(pnl_amt, 0),
+                "pnl_pct": clean_num(pnl_pct, 2),
+                "status_tag": prev_st.get("status_tag", default_tag),
+                "status_level": prev_st.get("status_level", "normal"),
+                "status_note": prev_st.get("status_note", ""),
+                "below_ma_days": prev_st.get("below_ma_days", 0),
+                "next_add_price": prev_st.get("next_add_price"),
+                "dist_to_add_pct": prev_st.get("dist_to_add_pct"),
+                "triggered_alert": prev_st.get("triggered_alert", ""),
+            }
+
+        new_only = [m for m in fs_matched if m["is_new"]]
+        lines = [
+            f"<b>🕵️ 外資偷買盤後篩選 ({now_tw.strftime('%m/%d %H:%M')})</b>",
+            format_wind_header(data.get("market_wind", {})),
+            "",
+        ]
+        if fs_matched:
+            lines.append(f"今日符合：<b>{len(fs_matched)}</b> 檔（新匯入 {len(new_only)} 檔，已累積至網頁面板）")
+            for m in fs_matched:
+                tag = "🆕 " if m["is_new"] else ""
+                lines.append(
+                    f"• {tag}{m['code']} {m['name']}｜鎖碼 <b>{m['lock_ratio']}%</b>｜"
+                    f"位階 {m['position_pct']}%｜距EMA60 {m['dist_ema60']:+.2f}%"
+                )
+                if m["is_new"]:
+                    alert_mgr.fire(
+                        f"FS|{today_str}|{m['code']}",
+                        "外資偷買",
+                        m["code"],
+                        m["name"],
+                        f"新匯入｜鎖碼 {m['lock_ratio']}% / 位階 {m['position_pct']}% / 距EMA60 {m['dist_ema60']:+.2f}%",
+                    )
+        else:
+            lines.append("今日無符合（50–150 名、鎖碼 > 1.2%、位階 25–65%、距 EMA60 -3%～+10%）的新標的。")
+
+        alert_mgr.finalize(update_active_recovery=False)
+        data["state"]["last_updated"] = now_tw.strftime("%Y-%m-%d %H:%M")
+        save_data(data)
+        send_telegram("\n".join(lines), muted=muted)
+        return
+
+    # ---------- 模式 B：盤中／即時掃描 ----------
+    api = None
+    quotes: dict[str, dict] = {}
+    newly_added_tn: list[str] = []
+
+    if SHIOAJI_API_KEY and SHIOAJI_SECRET_KEY:
+        api = sj.Shioaji(simulation=False)
+        try:
+            api.login(api_key=SHIOAJI_API_KEY, secret_key=SHIOAJI_SECRET_KEY)
+
+            # 1. 更新大盤風度圖
+            data["market_wind"] = compute_market_wind(api, dl, mis_idx, now_tw)
+
+            # 2. 成值新上榜（每日僅早上第一次掃描覆蓋並推播一次）
+            if should_run_turnover_new:
+                new_top50 = find_turnover_new_top50(api, now_tw)
+                if new_top50 is not None:
+                    watchlists["turnover_new"] = new_top50
+                    newly_added_tn = list(new_top50)
+                    data["state"]["turnover_new_done_date"] = today_str
+
+            # 3. 抓取全股池＋持股報價與中文名稱
+            all_codes = collect_all_codes(portfolio, watchlists)
+            quotes, fetched_names = fetch_snapshots_shioaji(api, all_codes)
+            for c, n in fetched_names.items():
+                if n:
+                    stock_names[c] = n
+
+            prev_quotes = data.get("quotes", {})
+            data["quotes"] = {
+                c: quotes[c] if c in quotes else prev_quotes[c]
+                for c in all_codes
+                if c in quotes or c in prev_quotes
+            }
+        except Exception as e:
+            print(f"Shioaji 盤中連線失敗: {e}")
+        finally:
+            try:
+                api.logout()
+            except Exception:
+                pass
+    else:
+        print("缺少 Shioaji API 金鑰，僅更新風度圖。")
+        data["market_wind"] = compute_market_wind(None, dl, mis_idx, now_tw)
+
+    if not quotes:
+        quotes = data.get("quotes", {})
+
+    otc_cycle = data.get("market_wind", {}).get("otc", {}).get("cycle", "交界循環")
+
+    # 4. 針對「持股＋主動策略觀察股」抓取 FinMind 單股歷史
+    need_4y: set[str] = set(watchlists.get("boss_type", []))
+    need_18m: set[str] = set(watchlists.get("weekly_trend", [])) | set(watchlists.get("surge_week", []))
+    for h in portfolio:
+        strat = h.get("strategy", "")
+        if strat == "boss_type":
+            need_4y.add(h["code"])
+        elif strat in ("weekly_trend", "surge_week"):
+            need_18m.add(h["code"])
+
+    indicators_map: dict[str, dict] = {}
+    history_df_map: dict[str, pd.DataFrame] = {}
+
+    for code in sorted(need_4y | need_18m):
+        days = 1480 if code in need_4y else 560
+        df = fetch_finmind_history(dl, code, days=days)
+        q = quotes.get(code)
+        if q and q.get("close") and is_trading:
+            df = merge_live_bar(
+                df, today_str, q["close"], q.get("open"), q.get("high"), q.get("low"), q.get("amount", 0)
+            )
+        if not df.empty:
+            history_df_map[code] = df
+            indicators_map[code] = compute_stock_indicators(df)
+
+    # 5. 評估「觀察清單」策略達標買點（不限紅綠盤，有跌進目標區間即通知）
+    watchlist_signals: dict[str, dict[str, str]] = {k: {} for k in STRATEGY_LABELS}
+
+    # 5-1. 週趨勢 & 起漲週
+    for wl_key in ("weekly_trend", "surge_week"):
+        label = STRATEGY_LABELS[wl_key]
+        for code in watchlists.get(wl_key, []):
+            q = quotes.get(code)
+            ind = indicators_map.get(code)
+            if not q or not ind or not ind["has_history"]:
+                continue
+            price = float(q["close"])
+            day_low = float(q.get("low") or price)
+            ma5, ma10 = ind["ma5"], ind["ma10"]
+            hit_5 = touched_ma(day_low, price, ma5, 0.005)
+            hit_10 = touched_ma(day_low, price, ma10, 0.005)
+            above_floor = (ma10 is None) or (price >= ma10 * 0.995)
+            if (hit_5 or hit_10) and above_floor:
+                zone_txt = "5MA/10MA" if (hit_5 and hit_10) else ("5MA" if hit_5 else "10MA")
+                watchlist_signals[wl_key][code] = f"拉回至 {zone_txt} 進場區"
+                alert_mgr.fire(
+                    f"WL|{wl_key}|{code}|PB",
+                    label,
+                    code,
+                    stock_names.get(code, ""),
+                    f"拉回至 {zone_txt} 進場區（現價 {price}）",
+                )
+
+    # 5-2. 老闆型（月 MACD 柱往上，不限紅綠盤，依櫃買循環切換；半年線通用）
+    for code in watchlists.get("boss_type", []):
+        q = quotes.get(code)
+        ind = indicators_map.get(code)
+        if not q or not ind or not ind["has_history"]:
+            continue
+        m_h, m_hp = ind["month_hist"], ind["prev_month_hist"]
+        if m_h is None or m_hp is None or m_h <= m_hp:
+            continue
+
+        price = float(q["close"])
+        day_low = float(q.get("low") or price)
+        ma10, ma20, ma60, ma120 = ind["ma10"], ind["ma20"], ind["ma60"], ind["ma120"]
+        msgs: list[tuple[str, str]] = []
+
+        # 半年線通用條件（不受風度循環限制）
+        if touched_ma(day_low, price, ma120, 0.005):
+            msgs.append((f"WL|boss_type|{code}|MA120", "碰到半年線，可打一筆（半年線停損）"))
+
+        hit_60 = touched_ma(day_low, price, ma60, 0.005)
+        if otc_cycle == "強風循環":
+            if hit_60:
+                msgs.append((f"WL|boss_type|{code}|MA60_2", "強風循環，碰到季線打第二筆"))
+            elif ma10 and ma20 and min(ma10, ma20) <= price <= max(ma10, ma20):
+                msgs.append((f"WL|boss_type|{code}|MA10_20_1", "強風循環，拉回 10MA～20MA 可打第一筆"))
+            elif ma10 and ma20 and ma60 and (ma60 * 1.005 < price < min(ma10, ma20)):
+                msgs.append((f"ONCE|WL|boss_type|{code}|MA20_60_ZONE", "強風循環，拉回 20MA～季線區間"))
+        elif otc_cycle == "交界循環":
+            if hit_60:
+                msgs.append((f"WL|boss_type|{code}|MA60_2", "交界循環，碰到季線打第二筆"))
+            elif ma20 and ma60 and (ma60 * 1.005 < price <= ma20):
+                msgs.append((f"WL|boss_type|{code}|MA20_60_1", "交界循環，拉回 20MA～季線可打第一筆"))
+        else:  # 無風循環
+            if hit_60:
+                msgs.append((f"WL|boss_type|{code}|MA60_1", "無風循環，碰到季線進場"))
+
+        if msgs:
+            watchlist_signals["boss_type"][code] = " / ".join(m[1] for m in msgs)
+            name = stock_names.get(code, "")
+            for dkey, txt in msgs:
+                alert_mgr.fire(dkey, "老闆型", code, name, f"{txt}（現價 {price}）")
+
+    # 5-3. 成值新上榜（僅早上第一次掃描記錄與通知）
+    if should_run_turnover_new and newly_added_tn:
+        for code in newly_added_tn:
+            name = stock_names.get(code, "")
+            q = quotes.get(code)
+            p_txt = f"（現價 {q['close']}，{q['change_rate']:+.2f}%）" if q else ""
+            watchlist_signals["turnover_new"][code] = "今日新上榜"
+            alert_mgr.fire(
+                f"TN|{today_str}|{code}",
+                "成值新上榜",
+                code,
+                name,
+                f"新擠進盤中成交值前 50 名{p_txt}",
+            )
+    elif data["state"].get("turnover_new_done_date") == today_str:
+        for code in watchlists.get("turnover_new", []):
+            watchlist_signals["turnover_new"][code] = "今日名單"
+
+    data["watchlist_signals"] = watchlist_signals
+
+    # 6. 評估「持股損益與監控狀態」
+    portfolio_status: dict[str, dict] = {}
+
+    for h in portfolio:
+        hid = h["id"]
+        code = h["code"]
+        name = stock_names.get(code, "")
+        strat = h.get("strategy", "weekly_trend")
+        strat_label = STRATEGY_LABELS.get(strat, strat)
+        avg_cost = float(h.get("avg_cost") or 0.0)
+        shares = int(h.get("shares") or 0)
+        buy_date = h.get("buy_date", "")
+
+        q = quotes.get(code)
+        ind = indicators_map.get(code)
+        df = history_df_map.get(code)
+
+        if not q or not q.get("close"):
+            portfolio_status[hid] = {
+                "code": code,
+                "name": name,
+                "strategy": strat,
+                "close": None,
+                "pnl_amt": None,
+                "pnl_pct": None,
+                "status_tag": "無報價",
+                "status_level": "normal",
+                "status_note": "",
+                "below_ma_days": 0,
+                "next_add_price": None,
+                "dist_to_add_pct": None,
+                "triggered_alert": "",
+            }
+            continue
+
+        price = float(q["close"])
+        pnl_amt = (price - avg_cost) * shares if (avg_cost > 0 and shares > 0) else 0.0
+        pnl_pct = (price - avg_cost) / avg_cost * 100.0 if avg_cost > 0 else 0.0
+
+        status_tag = "持有中" if strat == "growth_10" else "正常"
+        status_level = "normal"
+        status_note = ""
+        below_ma_days = 0
+        next_add_price = None
+        dist_to_add_pct = None
+
+        stop_alerts: list[tuple[str, str]] = []   # 優先 1：觸及停損
+        exit_alerts: list[tuple[str, str]] = []   # 優先 2：出場提醒（停利／全出）
+        half_alerts: list[tuple[str, str]] = []   # 優先 3：賣出一半
+        near_notes: list[str] = []                # 優先 4：接近停損
+
+        # ----- 策略一＆二：週趨勢 / 起漲週 -----
+        if strat in ("weekly_trend", "surge_week"):
+            if avg_cost > 0:
+                if pnl_pct <= -5.0:
+                    stop_alerts.append((f"PORT|{hid}|SL5", f"虧損已達 {pnl_pct:.2f}%（觸及 -5% 停損）"))
+                elif pnl_pct <= -3.5:
+                    near_notes.append(f"距 -5% 僅 {pnl_pct + 5.0:.2f}%")
+
+                if pnl_pct >= 20.0:
+                    half_alerts.append((f"PORT|{hid}|TP20", f"獲利達 {pnl_pct:+.2f}%（提醒賣出一半）"))
+
+            if ind and ind["has_history"]:
+                ma10 = ind["ma10"]
+                if ma10 and price < ma10:
+                    if buy_date == today_str:
+                        status_note = "當日剛買（略過破 10MA）"
+                    elif is_closing_eval:
+                        if pnl_pct > 0:
+                            exit_alerts.append((f"CLOSE|PORT|{hid}|MA10", f"獲利中尾盤跌破 10MA（{ma10:.2f}）"))
+                        else:
+                            stop_alerts.append((f"CLOSE|PORT|{hid}|MA10", f"尾盤跌破 10MA（{ma10:.2f}）出場"))
+                    else:
+                        near_notes.append(f"盤中破 10MA({ma10:.2f})")
+                elif ma10 and price <= ma10 * 1.015:
+                    near_notes.append(f"接近 10MA({ma10:.2f})")
+                elif ma10 and not status_note:
+                    status_note = f"守穩 10MA({ma10:.2f})"
+
+                if is_closing_eval:
+                    if is_friday and ind["prev_week_close"] and price < ind["prev_week_close"]:
+                        msg = f"週五收低於上週五（{ind['prev_week_close']:.2f}）出場"
+                        if pnl_pct > 0:
+                            exit_alerts.append((f"CLOSE|PORT|{hid}|WPRICE", msg))
+                        else:
+                            stop_alerts.append((f"CLOSE|PORT|{hid}|WPRICE", msg))
+                    if (
+                        ind["week_hist"] is not None
+                        and ind["prev_week_hist"] is not None
+                        and ind["week_hist"] < ind["prev_week_hist"]
+                    ):
+                        exit_alerts.append((f"CLOSE|PORT|{hid}|WMACD", "週 MACD 柱狀體縮短（提醒全出）"))
+
+        # ----- 策略三：老闆型 -----
+        elif strat == "boss_type":
+            half_year = bool(h.get("half_year_entry", False))
+            target_ma_label = "半年線" if half_year else "季線"
+            target_ma_val = ind["ma120"] if (ind and half_year) else (ind["ma60"] if ind else None)
+            target_ma_ser = ind["ma120_series"] if (ind and half_year) else (ind["ma60_series"] if ind else None)
+
+            if avg_cost > 0:
+                if pnl_pct <= -8.0:
+                    stop_alerts.append((f"PORT|{hid}|SL8", f"虧損已達 {pnl_pct:.2f}%（觸及 -8% 停損）"))
+                elif pnl_pct <= -6.0:
+                    near_notes.append(f"距 -8% 僅 {pnl_pct + 8.0:.2f}%")
+
+                if pnl_pct >= 20.0:
+                    half_alerts.append((f"PORT|{hid}|TP20", f"獲利達 {pnl_pct:+.2f}%（提醒賣出一半）"))
+
+            if ind and ind["has_history"] and df is not None:
+                below_ma_days = count_consecutive_below_ma(df, target_ma_ser, buy_date)
+                if target_ma_val and price < target_ma_val:
+                    if is_closing_eval and below_ma_days >= 6:
+                        stop_alerts.append(
+                            (f"CLOSE|PORT|{hid}|MA6D", f"{target_ma_label}連續 {below_ma_days} 日站不上（停損出場）")
+                        )
+                    else:
+                        near_notes.append(f"破{target_ma_label} {below_ma_days}/6日")
+                elif target_ma_val and price <= target_ma_val * 1.015:
+                    near_notes.append(f"接近{target_ma_label}({target_ma_val:.2f})")
+                elif target_ma_val:
+                    status_note = f"守穩{target_ma_label}({target_ma_val:.2f})"
+
+                # 獲利 > 0% 且「昨收 >= 20MA、今收 < 20MA」才發 20MA 停利
+                ma20, ma20_prev = ind["ma20"], ind["ma20_prev"]
+                prev_close = q.get("prev_close") or ind["prev_close_hist"]
+                if (
+                    is_closing_eval
+                    and pnl_pct > 0
+                    and ma20 and ma20_prev and prev_close
+                    and prev_close >= ma20_prev
+                    and price < ma20
+                ):
+                    exit_alerts.append((f"CLOSE|PORT|{hid}|MA20TP", f"獲利破月線 20MA({ma20:.2f}) 停利出場"))
+
+        # ----- 策略四：成長型（無停損，跨日永久只通知 1 次） -----
+        elif strat == "growth_10":
+            tranche = int(h.get("tranche_count") or 1)
+            last_bp = float(h.get("last_buy_price") or avg_cost)
+            notified = set(h.get("notified_keys") or [])
+
+            if last_bp > 0:
+                next_add_price = clean_num(last_bp * 0.9, 2)
+                if next_add_price and next_add_price > 0:
+                    dist_to_add_pct = clean_num((price - next_add_price) / next_add_price * 100.0, 2)
+
+                if tranche < 10 and price <= last_bp * 0.9:
+                    g_key = f"growth_add_t{tranche}_p{last_bp:.4f}"
+                    if g_key not in notified:
+                        notified.add(g_key)
+                        alert_mgr.fire(
+                            f"PORT|{hid}|{g_key}",
+                            strat_label,
+                            code,
+                            name,
+                            f"已較上一筆下跌 10%，可進場第 {tranche + 1}/10 筆（現價 {price}）",
+                            persistent=True,
+                        )
+                    status_tag = "可加碼"
+                    status_level = "add"
+                    status_note = f"已跌 10%｜可進第 {tranche + 1}/10 筆"
+                elif tranche < 10 and next_add_price:
+                    status_note = f"第 {tranche}/10 筆｜加碼價 {next_add_price}"
+                else:
+                    status_note = "已達 10/10 筆"
+
+            if avg_cost > 0:
+                if pnl_pct >= 100.0:
+                    if "growth_tp100" not in notified:
+                        notified.add("growth_tp100")
+                        notified.add("growth_tp40")
+                        alert_mgr.fire(
+                            f"PORT|{hid}|TP100",
+                            strat_label,
+                            code,
+                            name,
+                            f"獲利達 {pnl_pct:+.2f}%（突破 +100%，提醒全賣）",
+                            persistent=True,
+                        )
+                    status_tag = "全賣 +100%"
+                    status_level = "tp100"
+                    status_note = f"獲利 {pnl_pct:+.2f}%"
+                elif pnl_pct >= 40.0:
+                    if "growth_tp40" not in notified:
+                        notified.add("growth_tp40")
+                        alert_mgr.fire(
+                            f"PORT|{hid}|TP40",
+                            strat_label,
+                            code,
+                            name,
+                            f"獲利達 {pnl_pct:+.2f}%（突破 +40%，提醒賣出一半）",
+                            persistent=True,
+                        )
+                    status_tag = "賣一半 +40%"
+                    status_level = "half"
+                    status_note = f"獲利 {pnl_pct:+.2f}%"
+
+            h["notified_keys"] = sorted(notified)
+
+        # ----- 寫死標籤與推播優先序：觸及停損 > 出場提醒 > 賣出一半 > 接近停損 > 正常 -----
+        triggered_msgs: list[str] = []
+        if strat != "growth_10":
+            if stop_alerts:
+                status_tag = "觸及停損"
+                status_level = "stop"
+                status_note = stop_alerts[0][1]
+                for dkey, msg in stop_alerts + exit_alerts:
+                    alert_mgr.fire(dkey, strat_label, code, name, msg)
+                    triggered_msgs.append(msg)
+            elif exit_alerts:
+                status_tag = "出場提醒"
+                status_level = "exit"
+                status_note = exit_alerts[0][1]
+                for dkey, msg in exit_alerts:
+                    alert_mgr.fire(dkey, strat_label, code, name, msg)
+                    triggered_msgs.append(msg)
+            elif half_alerts:
+                status_tag = "賣出一半"
+                status_level = "half"
+                status_note = half_alerts[0][1]
+                for dkey, msg in half_alerts:
+                    alert_mgr.fire(dkey, strat_label, code, name, msg)
+                    triggered_msgs.append(msg)
+            elif near_notes:
+                status_tag = "接近停損"
+                status_level = "near"
+                status_note = " / ".join(near_notes)
+
+        portfolio_status[hid] = {
+            "code": code,
+            "name": name,
+            "strategy": strat,
+            "close": clean_num(price, 2),
+            "pnl_amt": clean_num(pnl_amt, 0),
+            "pnl_pct": clean_num(pnl_pct, 2),
+            "status_tag": status_tag,
+            "status_level": status_level,
+            "status_note": status_note,
+            "below_ma_days": below_ma_days,
+            "next_add_price": next_add_price,
+            "dist_to_add_pct": dist_to_add_pct,
+            "triggered_alert": "；".join(triggered_msgs),
+        }
+
+    data["portfolio_status"] = portfolio_status
+    if is_closing_eval:
+        data["state"]["closing_done_date"] = today_str
+    data["state"]["last_updated"] = now_tw.strftime("%Y-%m-%d %H:%M")
+
+    alert_mgr.finalize(update_active_recovery=True)
+    save_data(data)
+
+    # 7. Telegram 推播（平常僅有新警報才推；手動觸發則回報完成摘要）
+    header_wind = format_wind_header(data.get("market_wind", {}))
+    if alert_mgr.new_alerts:
+        lines = [
+            f"<b>🚨 台股策略警報 ({now_tw.strftime('%m/%d %H:%M')})</b>",
+            header_wind,
+            "",
+        ]
+        for a in alert_mgr.new_alerts:
+            lines.append(f"• <b>[{a['source']}] {a['code']} {a['name']}</b>：{a['message']}")
+        send_telegram("\n".join(lines), muted=muted)
+    elif is_manual:
+        lines = [
+            f"<b>📊 台股手動掃描完成 ({now_tw.strftime('%m/%d %H:%M')})</b>",
+            header_wind,
+            "",
+            "本次無新觸發警報，網頁報價、中文名稱與風度圖已更新。",
+        ]
+        send_telegram("\n".join(lines), muted=muted)
+    else:
+        print("本次排程無新觸發警報，不發送重複 Telegram 通知。")
+
+
+if __name__ == "__main__":
+    main()
