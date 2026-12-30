@@ -33,7 +33,6 @@
       "3706",
       "3563",
       "6414",
-      "8926",
       "4904",
       "2615"
     ],
@@ -643,13 +642,6 @@
       "lock_ratio": 5.69,
       "position_pct": 32.4,
       "dist_ema60": -1.16
-    },
-    "8926": {
-      "added_date": "2026-12-29",
-      "updated_date": "2026-12-29",
-      "lock_ratio": 7.85,
-      "position_pct": 37.4,
-      "dist_ema60": 6.86
     }
   },
   "alerts_today": [
