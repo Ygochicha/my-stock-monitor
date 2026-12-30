@@ -44,7 +44,6 @@
       "8926",
       "4904",
       "2615",
-      "2634",
       "6472"
     ],
     "turnover_new": [
@@ -491,13 +490,6 @@
       "lock_ratio": 23.56,
       "position_pct": 57.7,
       "dist_ema60": 3.55
-    },
-    "2634": {
-      "added_date": "2026-12-30",
-      "updated_date": "2026-12-30",
-      "lock_ratio": 2.62,
-      "position_pct": 39.1,
-      "dist_ema60": 2.63
     },
     "3035": {
       "added_date": "2026-12-29",
