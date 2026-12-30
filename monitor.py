@@ -122,7 +122,6 @@ def find_turnover_new_top50(api: sj.Shioaji) -> list[str] | None:
     但「前5個已收盤交易日都不在前50名」的純個股代號。
     """
     try:
-        # 1. 用 Shioaji 抓當日即時成交值排行（先抓 150 檔緩衝，濾掉 ETF 後取滿 50 檔純個股）
         scanners = api.scanners(
             scanner_type=sj.ScannerType.AmountRank,
             count=150,
@@ -134,7 +133,6 @@ def find_turnover_new_top50(api: sj.Shioaji) -> list[str] | None:
             print(f"Shioaji 當日成交值排行異常（濾完只剩 {len(today_top50)} 檔），略過比對。")
             return None
 
-        # 2. 用官方免費 API 往前找滿 5 個「已收盤」的交易日
         now_tw = datetime.now(TW_TZ)
         prev_5_dates = []
         prev_5_top50 = set()
@@ -143,7 +141,7 @@ def find_turnover_new_top50(api: sj.Shioaji) -> list[str] | None:
         while len(prev_5_dates) < 5 and offset <= 15:
             check_dt = now_tw - timedelta(days=offset)
             offset += 1
-            if check_dt.weekday() >= 5:  # 跳過六、日
+            if check_dt.weekday() >= 5:
                 continue
             day_top50 = fetch_twse_tpex_top50(check_dt)
             if len(day_top50) >= 30:
@@ -172,14 +170,17 @@ def fetch_latest_prices_shioaji(api: sj.Shioaji, codes: list[str]) -> dict[str, 
         return results
     try:
         contracts = []
+        name_map = {}
         for code in codes:
             c = api.Contracts.Stocks.get(code)
             if c:
                 contracts.append(c)
+                name_map[code] = c.name or ""
         if contracts:
             snapshots = api.snapshots(contracts)
             for snap in snapshots:
                 results[snap.code] = {
+                    "name": name_map.get(snap.code, ""),
                     "close": snap.close,
                     "change_rate": round(snap.change_rate, 2) if snap.change_rate is not None else 0.0,
                     "volume": snap.total_volume,
@@ -245,7 +246,7 @@ def main():
                 data["watchlists"] = watchlists
                 save_data(data)
 
-            # 2. 抓取所有股池最新報價
+            # 2. 抓取所有股池最新報價與中文名稱
             all_codes = sorted(
                 set(
                     [str(c) for c in portfolio]
@@ -283,7 +284,8 @@ def main():
         for code in portfolio:
             q = quotes.get(str(code))
             if q:
-                lines.append(f"• {code}：<b>{q['close']}</b> ({q['change_rate']:+.2f}%) 量:{q['volume']}")
+                title = f"{code} {q['name']}".strip()
+                lines.append(f"• {title}：<b>{q['close']}</b> ({q['change_rate']:+.2f}%) 量:{q['volume']}")
             else:
                 lines.append(f"• {code}：尚無即時報價")
 
@@ -296,7 +298,8 @@ def main():
             q = quotes.get(str(code))
             extra = f" | {check_finmind_chip(str(code))}" if (ENABLE_FINMIND_CHIP and key == "foreign_stealth") else ""
             if q:
-                lines.append(f"• {code}：<b>{q['close']}</b> ({q['change_rate']:+.2f}%){extra}")
+                title = f"{code} {q['name']}".strip()
+                lines.append(f"• {title}：<b>{q['close']}</b> ({q['change_rate']:+.2f}%){extra}")
             else:
                 lines.append(f"• {code}：尚無即時報價{extra}")
 
