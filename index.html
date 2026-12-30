@@ -171,6 +171,7 @@
         foreign_stealth: [],
         turnover_new: []
       },
+      stock_names: {},
       settings: { muted: false }
     };
 
@@ -229,11 +230,17 @@
       appData = JSON.parse(decoded);
       if (!appData.watchlists) appData.watchlists = {};
       if (!appData.watchlists.turnover_new) appData.watchlists.turnover_new = [];
+      if (!appData.stock_names) appData.stock_names = {};
     }
 
     function getListArray(key) {
       if (key === "portfolio") return appData.portfolio;
       return appData.watchlists[key];
+    }
+
+    function formatStockLabel(code) {
+      const name = appData.stock_names?.[code] || "";
+      return name ? `${code} ${name}` : code;
     }
 
     function addStock(key) {
@@ -278,7 +285,7 @@
           </div>
           <div class="chips">
             ${arr.length
-              ? arr.map(code => `<span class="chip">${code}<span class="del" onclick="removeStock('${key}','${code}')">×</span></span>`).join("")
+              ? arr.map(code => `<span class="chip">${formatStockLabel(code)}<span class="del" onclick="removeStock('${key}','${code}')">×</span></span>`).join("")
               : `<span class="empty">目前沒有股票</span>`
             }
           </div>
