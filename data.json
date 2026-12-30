@@ -26,7 +26,6 @@
     ],
     "foreign_stealth": [
       "7750",
-      "4919",
       "2468",
       "3533",
       "3706",
@@ -613,13 +612,6 @@
       "lock_ratio": 9.79,
       "position_pct": 53,
       "dist_ema60": -2.06
-    },
-    "4919": {
-      "added_date": "2026-12-29",
-      "updated_date": "2026-12-29",
-      "lock_ratio": 3.5,
-      "position_pct": 36.7,
-      "dist_ema60": 4.28
     },
     "6414": {
       "added_date": "2026-12-29",
