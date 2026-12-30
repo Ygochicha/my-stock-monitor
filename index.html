@@ -156,7 +156,8 @@
       surge_week: "🚀 週漲勢",
       boss_type: "👑 主力型",
       growth_10: "🌱 成長10",
-      foreign_stealth: "🕵️ 外資偷吃"
+      foreign_stealth: "🕵️ 外資偷吃",
+      turnover_new: "🔥 成值新上榜"
     };
 
     let currentSha = "";
@@ -167,7 +168,8 @@
         surge_week: [],
         boss_type: [],
         growth_10: [],
-        foreign_stealth: []
+        foreign_stealth: [],
+        turnover_new: []
       },
       settings: { muted: false }
     };
@@ -225,6 +227,8 @@
       currentSha = json.sha;
       const decoded = decodeURIComponent(escape(atob(json.content.replace(/\n/g, ""))));
       appData = JSON.parse(decoded);
+      if (!appData.watchlists) appData.watchlists = {};
+      if (!appData.watchlists.turnover_new) appData.watchlists.turnover_new = [];
     }
 
     function getListArray(key) {
@@ -312,7 +316,6 @@
       }
     }
 
-    // 自動檢查是否已登入過
     window.addEventListener("DOMContentLoaded", async () => {
       const { owner, repo, token } = getCreds();
       if (owner) document.getElementById("gh-owner").value = owner;
