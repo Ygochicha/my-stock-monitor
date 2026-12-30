@@ -16,8 +16,8 @@
       --primary: #0f172a;
       --primary-hover: #1e293b;
       --accent: #2563eb;
-      --up: #dc2626;       /* 台股漲／獲利：紅 */
-      --down: #16a34a;     /* 台股跌／虧損：綠 */
+      --up: #dc2626;
+      --down: #16a34a;
       --row-stop: #fef2f2;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
@@ -296,7 +296,7 @@
       white-space: nowrap;
     }
 
-    /* ===== 監控狀態標籤（暫定版，依 V1.0 規格） ===== */
+    /* ===== 監控狀態標籤 ===== */
     .status-pill {
       display: inline-block;
       padding: 2px 7px;
@@ -305,13 +305,13 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    .lv-stop   { background: #fee2e2; color: #b91c1c; }  /* 觸及停損 */
-    .lv-exit   { background: #ffedd5; color: #c2410c; }  /* 出場提醒 */
-    .lv-half   { background: #dbeafe; color: #1d4ed8; }  /* 賣出一半 / +40% */
-    .lv-near   { background: #fef3c7; color: #92400e; }  /* 接近停損 */
-    .lv-normal { background: #f1f5f9; color: #475569; }  /* 正常 / 持有中 */
-    .lv-tp100  { background: #f3e8ff; color: #7e22ce; }  /* 全賣 +100% */
-    .lv-add    { background: #dcfce7; color: #15803d; }  /* 可加碼 */
+    .lv-stop   { background: #fee2e2; color: #b91c1c; }
+    .lv-exit   { background: #ffedd5; color: #c2410c; }
+    .lv-half   { background: #dbeafe; color: #1d4ed8; }
+    .lv-near   { background: #fef3c7; color: #92400e; }
+    .lv-normal { background: #f1f5f9; color: #475569; }
+    .lv-tp100  { background: #f3e8ff; color: #7e22ce; }
+    .lv-add    { background: #dcfce7; color: #15803d; }
 
     .empty-state {
       padding: 24px 14px;
@@ -377,34 +377,31 @@
       </div>
       <div class="field">
         <label for="gh-token">GitHub Token (Classic / repo 權限)</label>
-        <input type="password" id="gh-token" placeholder="ghp_..." onkeydown="if(event.key==='Enter') login()" />
+        <input type="password" id="gh-token" placeholder="ghp_..." />
       </div>
-      <button class="btn btn-primary" style="width:100%; padding:9px;" onclick="login()">登入並載入系統</button>
-      <div id="login-status" class="hint" style="margin-top:10px; text-align:center;"></div>
+      <button type="button" id="login-btn" class="btn btn-primary" style="width:100%; padding:9px;">登入並載入系統</button>
+      <div id="login-status" class="hint" style="margin-top:10px; text-align:center; min-height:18px; word-break:break-word;"></div>
     </div>
   </div>
 
   <!-- 主介面（4 大面板） -->
   <div id="app-view" class="container hidden">
-    <!-- 面板 1：頂部狀態列 -->
     <header class="topbar">
       <div class="wind-group" id="wind-cards"></div>
       <div class="topbar-right">
         <span class="updated-text" id="last-updated-text">最近更新：-</span>
-        <button class="btn btn-primary" id="refresh-btn" onclick="triggerManualUpdate()">手動立即更新</button>
-        <button class="btn btn-sm" onclick="reloadFromGithub()" title="重新讀取 GitHub 上的 data.json">重讀</button>
-        <button class="btn btn-sm" onclick="logout()">登出</button>
+        <button type="button" class="btn btn-primary" id="refresh-btn" onclick="triggerManualUpdate()">手動立即更新</button>
+        <button type="button" class="btn btn-sm" onclick="reloadFromGithub()" title="重新讀取 GitHub 上的 data.json">重讀</button>
+        <button type="button" class="btn btn-sm" onclick="logout()">登出</button>
       </div>
     </header>
 
     <div id="sync-banner" class="sync-banner hidden">
       <span id="sync-banner-text"></span>
-      <button class="btn btn-sm" onclick="hideBanner()">關閉</button>
+      <button type="button" class="btn btn-sm" onclick="hideBanner()">關閉</button>
     </div>
 
-    <!-- 中間雙主面板 -->
     <div class="main-grid">
-      <!-- 面板 2：左側 持股損益與監控 -->
       <section class="panel">
         <div class="panel-head">
           <div class="panel-title">
@@ -412,7 +409,7 @@
             <span class="panel-sub" id="portfolio-count">0 檔</span>
           </div>
           <div class="panel-actions">
-            <button class="btn btn-primary" onclick="openPortfolioModal()">+ 新增持股</button>
+            <button type="button" class="btn btn-primary" onclick="openPortfolioModal()">+ 新增持股</button>
           </div>
         </div>
         <div class="summary-strip" id="portfolio-summary"></div>
@@ -434,7 +431,6 @@
         </div>
       </section>
 
-      <!-- 面板 3：右側 多股池觀察清單 -->
       <section class="panel">
         <div class="panel-head">
           <div class="panel-title">
@@ -442,8 +438,8 @@
             <span class="panel-sub" id="wl-sort-hint">依成交值排序</span>
           </div>
           <div class="panel-actions">
-            <button class="btn" id="mute-btn" onclick="toggleMute()">🔔 推播開啟中</button>
-            <button class="btn btn-primary" onclick="openWatchlistModal()">+ 新增觀察股</button>
+            <button type="button" class="btn" id="mute-btn" onclick="toggleMute()">🔔 推播開啟中</button>
+            <button type="button" class="btn btn-primary" onclick="openWatchlistModal()">+ 新增觀察股</button>
           </div>
         </div>
         <div class="tabs" id="wl-tabs"></div>
@@ -456,7 +452,6 @@
       </section>
     </div>
 
-    <!-- 面板 4：下方 今日警報紀錄 -->
     <section class="panel">
       <div class="panel-head">
         <div class="panel-title">
@@ -511,19 +506,16 @@
         </div>
       </div>
 
-      <!-- 週趨勢／起漲週／老闆型共用：買入日期 -->
       <div class="field" id="pm-buydate-wrap">
         <label for="pm-buydate">買入日期（老闆型建議必填，用於排除進場前天數）</label>
         <input type="date" id="pm-buydate" />
       </div>
 
-      <!-- 老闆型專用：半年線進場勾選 -->
       <label class="checkbox-line hidden" id="pm-halfyear-wrap">
         <input type="checkbox" id="pm-halfyear" />
         <span>半年線進場（勾選後改盯 <strong>半年線 120MA</strong> 連 6 日站不上；未勾選預設盯季線 60MA）</span>
       </label>
 
-      <!-- 成長型專用：筆數與上一筆買入價 -->
       <div id="pm-growth-wrap" class="hidden">
         <div class="modal-row">
           <div class="field">
@@ -536,13 +528,13 @@
           </div>
         </div>
         <div class="hint" style="margin-top:-6px; margin-bottom:10px;">
-          提示：編輯筆數或上一筆買入價後，系統會自動解除並重新計算下次 -10% 加碼提醒（保留已發過的 +40% / +100% 停利記憶）。
+          提示：編輯筆數或上一筆買入價後，系統會自動解除並重新計算下次 -10% 加碼提醒。
         </div>
       </div>
 
       <div class="modal-foot">
-        <button class="btn" onclick="closePortfolioModal()">取消</button>
-        <button class="btn btn-primary" onclick="submitPortfolioModal()">儲存並同步</button>
+        <button type="button" class="btn" onclick="closePortfolioModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="submitPortfolioModal()">儲存並同步</button>
       </div>
     </div>
   </div>
@@ -568,8 +560,8 @@
         <div class="hint">中文名稱與即時報價將於下次排程或「手動立即更新」後自動補齊。</div>
       </div>
       <div class="modal-foot">
-        <button class="btn" onclick="closeWatchlistModal()">取消</button>
-        <button class="btn btn-primary" onclick="submitWatchlistModal()">新增並同步</button>
+        <button type="button" class="btn" onclick="closeWatchlistModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="submitWatchlistModal()">新增並同步</button>
       </div>
     </div>
   </div>
@@ -659,14 +651,13 @@
       return d;
     }
 
-    // ===== 工具 =====
     function esc(s) {
       return String(s ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function utf8ToBase64(str) {
@@ -735,7 +726,6 @@
       document.getElementById("sync-banner").classList.add("hidden");
     }
 
-    // ===== GitHub API =====
     async function fetchRepoMeta(owner, repo, token) {
       try {
         const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
@@ -753,7 +743,12 @@
         cache: "no-store",
         headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        if (res.status === 401) throw new Error("Token 無效或已過期（401），請重新產生或貼上 Classic Token");
+        if (res.status === 403) throw new Error("權限不足（403），請確認 Token 有勾選 repo 權限");
+        if (res.status === 404) throw new Error("找不到專案或 data.json（404），請檢查帳號與專案名稱");
+        throw new Error(`HTTP ${res.status}`);
+      }
       const json = await res.json();
       currentSha = json.sha;
       appData = normalizeData(JSON.parse(base64ToUtf8(json.content)));
@@ -800,13 +795,18 @@
       const repo = document.getElementById("gh-repo").value.trim();
       const token = document.getElementById("gh-token").value.trim();
       const st = document.getElementById("login-status");
+      const btn = document.getElementById("login-btn");
+
       if (!owner || !repo || !token) {
         st.style.color = "#dc2626";
-        st.textContent = "請填寫完整資訊";
+        st.textContent = "請填寫完整資訊（帳號、專案名稱與 Token）";
         return;
       }
-      st.style.color = "#64748b";
-      st.textContent = "連線中...";
+
+      btn.disabled = true;
+      st.style.color = "#2563eb";
+      st.textContent = "連線中...正在讀取 GitHub 資料";
+
       try {
         await fetchRepoMeta(owner, repo, token);
         await fetchData(owner, repo, token);
@@ -819,6 +819,8 @@
       } catch (err) {
         st.style.color = "#dc2626";
         st.textContent = `連線失敗：${err.message}`;
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -839,7 +841,6 @@
       }
     }
 
-    // ===== 手動立即更新（觸發 GitHub Actions + 輪詢重載） =====
     async function triggerManualUpdate() {
       const { owner, repo, token } = getCreds();
       const btn = document.getElementById("refresh-btn");
@@ -896,7 +897,6 @@
       }
     }
 
-    // ===== 渲染 =====
     function renderAll() {
       renderTopBar();
       renderPortfolio();
@@ -980,7 +980,6 @@
         const lv = st.status_level || "normal";
         const note = st.status_note || "";
 
-        // 成長型額外欄位顯示
         let costExtra = "";
         if (isGrowth) {
           const lastBp = Number(h.last_buy_price) || avg;
@@ -1018,8 +1017,8 @@
               ${note ? `<div class="sub-line">${esc(note)}</div>` : ""}
             </td>
             <td class="center" style="white-space:nowrap;">
-              <button class="btn btn-sm" onclick="openPortfolioModal('${esc(h.id)}')">編輯</button>
-              <button class="btn-danger-ghost" onclick="deletePortfolio('${esc(h.id)}')" title="刪除">×</button>
+              <button type="button" class="btn btn-sm" onclick="openPortfolioModal('${esc(h.id)}')">編輯</button>
+              <button type="button" class="btn-danger-ghost" onclick="deletePortfolio('${esc(h.id)}')" title="刪除">×</button>
             </td>
           </tr>
         `;
@@ -1040,7 +1039,7 @@
       tabsEl.innerHTML = STRATEGY_TABS.map(t => {
         const cnt = (appData.watchlists?.[t.key] || []).length;
         return `
-          <button class="tab ${t.key === activeTab ? "active" : ""}" onclick="switchTab('${t.key}')">
+          <button type="button" class="tab ${t.key === activeTab ? "active" : ""}" onclick="switchTab('${t.key}')">
             ${esc(t.label)} <span class="cnt">${cnt}</span>
           </button>
         `;
@@ -1087,7 +1086,6 @@
         return;
       }
 
-      // 排序
       rawCodes.sort((a, b) => {
         if (isForeign) {
           const la = appData.foreign_stealth_meta?.[a]?.lock_ratio ?? -999;
@@ -1124,7 +1122,7 @@
               <td class="right num">${meta.position_pct !== undefined ? `${Number(meta.position_pct).toFixed(1)}%` : "-"}</td>
               <td class="right num ${colorClass(meta.dist_ema60)}">${meta.dist_ema60 !== undefined ? fmtSigned(meta.dist_ema60, 2, "%") : "-"}</td>
               <td class="num" style="white-space:nowrap; font-size:11px; color:var(--muted);">${esc(meta.added_date || "-")}</td>
-              <td class="center"><button class="btn-danger-ghost" onclick="removeWatchlist('${esc(activeTab)}','${esc(code)}')" title="刪除">×</button></td>
+              <td class="center"><button type="button" class="btn-danger-ghost" onclick="removeWatchlist('${esc(activeTab)}','${esc(code)}')" title="刪除">×</button></td>
             </tr>
           `;
         }
@@ -1142,7 +1140,7 @@
             <td class="right num ${colorClass(chg)}">${chg !== null ? fmtSigned(chg, 2, "%") : "-"}</td>
             <td class="right num">${fmtAmount(amt)}</td>
             <td>${sig ? `<span class="sig-pill">${esc(sig)}</span>` : `<span class="flat">—</span>`}</td>
-            <td class="center"><button class="btn-danger-ghost" onclick="removeWatchlist('${esc(activeTab)}','${esc(code)}')" title="刪除">×</button></td>
+            <td class="center"><button type="button" class="btn-danger-ghost" onclick="removeWatchlist('${esc(activeTab)}','${esc(code)}')" title="刪除">×</button></td>
           </tr>
         `;
       }).join("");
@@ -1150,7 +1148,7 @@
 
     function renderAlerts() {
       const tbody = document.getElementById("alerts-tbody");
-      const list = [...(appData.alerts_today || [])].reverse(); // 最新排最上面
+      const list = [...(appData.alerts_today || [])].reverse();
       const d = appData.state?.date || "";
       document.getElementById("alerts-meta").textContent = `${d ? `${d} · ` : ""}${list.length} 筆`;
 
@@ -1174,7 +1172,6 @@
       renderWatchlists();
     }
 
-    // ===== 靜音開關 =====
     async function toggleMute() {
       const next = !appData.settings?.muted;
       await commitMutation(d => {
@@ -1182,7 +1179,6 @@
       }, next ? "開啟靜音模式" : "恢復 Telegram 推播");
     }
 
-    // ===== 持股 CRUD =====
     function updatePortfolioModalFields() {
       const strat = document.getElementById("pm-strategy").value;
       document.getElementById("pm-halfyear-wrap").classList.toggle("hidden", strat !== "boss_type");
@@ -1250,7 +1246,6 @@
             const old = d.portfolio[idx];
             let nextNotified = Array.isArray(old.notified_keys) ? [...old.notified_keys] : [];
             if (strategy === "growth_10") {
-              // 編輯筆數或上一筆價時解除舊加碼記憶，保留已發過的停利記憶
               const changed = Number(old.tranche_count) !== tranche || Number(old.last_buy_price) !== lastBuyPrice;
               if (changed) {
                 nextNotified = nextNotified.filter(k => k === "growth_tp40" || k === "growth_tp100");
@@ -1297,7 +1292,6 @@
       }, `刪除持股 ${h.code}`);
     }
 
-    // ===== 觀察清單 CRUD =====
     function openWatchlistModal() {
       document.getElementById("wm-list").value = activeTab;
       document.getElementById("wm-codes").value = "";
@@ -1333,8 +1327,12 @@
       }, `移除 ${STRATEGY_MAP[listKey] || listKey} ${code}`);
     }
 
-    // ===== 初始化 =====
     window.addEventListener("DOMContentLoaded", async () => {
+      document.getElementById("login-btn").addEventListener("click", login);
+      document.getElementById("gh-token").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") login();
+      });
+
       const { owner, repo, token } = getCreds();
       if (owner) document.getElementById("gh-owner").value = owner;
       if (repo) document.getElementById("gh-repo").value = repo;
