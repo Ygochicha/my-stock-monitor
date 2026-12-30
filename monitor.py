@@ -16,6 +16,7 @@ TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "")
 ENABLE_FINMIND_CHIP = False
 
 TW_TZ = timezone(timedelta(hours=8))
+HTTP_HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 
 def send_telegram(message: str) -> None:
@@ -67,20 +68,63 @@ def is_regular_stock(code: str) -> bool:
     return len(code) == 4 and code.isdigit() and not code.startswith("00")
 
 
+def fetch_twse_tpex_top50(dt: datetime) -> set[str]:
+    """從證交所(TWSE)與櫃買(TPEx)官方免費API抓取指定日期成交金額前50名純個股"""
+    amounts: dict[str, int] = {}
+
+    # 1. 上市 (TWSE)
+    date_twse = dt.strftime("%Y%m%d")
+    twse_url = f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={date_twse}&type=ALLBUT0999&response=json"
+    try:
+        r = requests.get(twse_url, headers=HTTP_HEADERS, timeout=15)
+        js = r.json()
+        if js.get("stat") == "OK":
+            for tbl in js.get("tables", []):
+                if "每日收盤行情" in tbl.get("title", ""):
+                    for row in tbl.get("data", []):
+                        code = str(row[0]).strip()
+                        if is_regular_stock(code):
+                            amt_str = str(row[4]).replace(",", "").strip()
+                            if amt_str.isdigit():
+                                amounts[code] = int(amt_str)
+                    break
+    except Exception as e:
+        print(f"TWSE {date_twse} 抓取失敗: {e}")
+
+    # 2. 上櫃 (TPEx)
+    roc_year = dt.year - 1911
+    date_tpex = f"{roc_year}/{dt.strftime('%m/%d')}"
+    tpex_url = f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={date_tpex}&response=json"
+    try:
+        r = requests.get(tpex_url, headers=HTTP_HEADERS, timeout=15)
+        js = r.json()
+        tables = js.get("tables", [])
+        if tables:
+            for row in tables[0].get("data", []):
+                code = str(row[0]).strip()
+                if is_regular_stock(code):
+                    amt_str = str(row[9]).replace(",", "").strip()
+                    if amt_str.isdigit():
+                        amounts[code] = int(amt_str)
+    except Exception as e:
+        print(f"TPEx {date_tpex} 抓取失敗: {e}")
+
+    if not amounts:
+        return set()
+
+    top50 = sorted(amounts.items(), key=lambda x: x[1], reverse=True)[:50]
+    return {code for code, _ in top50}
+
+
 def find_turnover_new_top50(api: sj.Shioaji) -> list[str] | None:
     """
     找出「今日盤中即時成交值前50名（不含ETF）」
     但「前5個已收盤交易日都不在前50名」的純個股代號。
-    回傳 None 代表抓取失敗或資料不足，不覆蓋原本的 data.json。
     """
-    if not FINMIND_TOKEN:
-        print("缺少 FINMIND_TOKEN，略過成值新上榜篩選。")
-        return None
-
     try:
         # 1. 用 Shioaji 抓當日即時成交值排行（先抓 150 檔緩衝，濾掉 ETF 後取滿 50 檔純個股）
         scanners = api.scanners(
-            scanner_type=sj.constant.ScannerType.AmountRank,
+            scanner_type=sj.ScannerType.AmountRank,
             count=150,
         )
         today_list = [str(s.code) for s in scanners if is_regular_stock(s.code)][:50]
@@ -90,37 +134,25 @@ def find_turnover_new_top50(api: sj.Shioaji) -> list[str] | None:
             print(f"Shioaji 當日成交值排行異常（濾完只剩 {len(today_top50)} 檔），略過比對。")
             return None
 
-        # 2. 用 FinMind 抓「過去 5 個已收盤交易日」的成交值前 50 名（不含 ETF）
-        dl = DataLoader()
-        dl.login_by_token(api_token=FINMIND_TOKEN)
-        today_str = datetime.now(TW_TZ).strftime("%Y-%m-%d")
-        start_date = (datetime.now(TW_TZ) - timedelta(days=18)).strftime("%Y-%m-%d")
-        df = dl.taiwan_stock_daily(start_date=start_date)
-
-        if df.empty or "Trading_money" not in df.columns:
-            print("FinMind 歷史日線為空或缺少 Trading_money 欄位，略過比對。")
-            return None
-
-        # 只保留純 4 碼非 00 開頭的普通股，且日期嚴格小於今天
-        df = df[
-            df["stock_id"].apply(is_regular_stock)
-            & (df["date"] < today_str)
-        ].copy()
-
-        trading_dates = sorted(df["date"].unique())
-        if len(trading_dates) < 5:
-            print(f"過去已收盤交易日不足 5 天（只抓到 {len(trading_dates)} 天），略過比對。")
-            return None
-
-        prev_5_dates = trading_dates[-5:]
+        # 2. 用官方免費 API 往前找滿 5 個「已收盤」的交易日
+        now_tw = datetime.now(TW_TZ)
+        prev_5_dates = []
         prev_5_top50 = set()
-        for d in prev_5_dates:
-            top50_d = (
-                df[df["date"] == d]
-                .nlargest(50, "Trading_money")["stock_id"]
-                .tolist()
-            )
-            prev_5_top50.update(top50_d)
+        offset = 1
+
+        while len(prev_5_dates) < 5 and offset <= 15:
+            check_dt = now_tw - timedelta(days=offset)
+            offset += 1
+            if check_dt.weekday() >= 5:  # 跳過六、日
+                continue
+            day_top50 = fetch_twse_tpex_top50(check_dt)
+            if len(day_top50) >= 30:
+                prev_5_dates.append(check_dt.strftime("%Y-%m-%d"))
+                prev_5_top50.update(day_top50)
+
+        if len(prev_5_dates) < 5:
+            print(f"過去已收盤交易日不足 5 天（只抓到 {len(prev_5_dates)} 天），略過比對。")
+            return None
 
         new_entries = sorted(today_top50 - prev_5_top50)
         print(
@@ -206,7 +238,7 @@ def main():
         try:
             api.login(api_key=SHIOAJI_API_KEY, secret_key=SHIOAJI_SECRET_KEY)
 
-            # 1. 更新「成值新上榜」（Shioaji 當日即時前50 vs FinMind 前5日）
+            # 1. 更新「成值新上榜」（Shioaji 當日即時前50 vs TWSE/TPEx 官方前5日）
             new_top50 = find_turnover_new_top50(api)
             if new_top50 is not None:
                 watchlists["turnover_new"] = new_top50
