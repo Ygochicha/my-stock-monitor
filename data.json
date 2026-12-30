@@ -31,7 +31,6 @@
       "6505",
       "3533",
       "3706",
-      "2385",
       "3563",
       "6414",
       "8926",
@@ -575,13 +574,6 @@
   },
   "portfolio_status": {},
   "foreign_stealth_meta": {
-    "2385": {
-      "added_date": "2026-12-29",
-      "updated_date": "2026-12-29",
-      "lock_ratio": 10.54,
-      "position_pct": 29,
-      "dist_ema60": 6.02
-    },
     "2468": {
       "added_date": "2026-12-29",
       "updated_date": "2026-12-29",
