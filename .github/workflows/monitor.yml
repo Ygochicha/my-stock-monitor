@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -58,11 +60,143 @@ jobs:
         run: |
           if git diff --quiet data.json; then
             echo "data.json 沒有變更"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add data.json
-            git commit -m "Auto update data.json"
-            git pull --rebase origin "${GITHUB_REF_NAME:-main}"
-            git push
+            exit 0
           fi
+
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git show HEAD:data.json > /tmp/base_data.json 2>/dev/null || echo '{}' > /tmp/base_data.json
+          cp data.json /tmp/local_data.json
+
+          git add data.json
+          git commit -m "Auto update data.json"
+
+          for attempt in 1 2 3; do
+            if git pull --rebase origin "$BRANCH"; then
+              if git push origin "HEAD:$BRANCH"; then
+                echo "data.json 同步成功"
+                exit 0
+              fi
+            else
+              echo "偵測到 data.json 衝突，改用欄位級自動合併..."
+              git rebase --abort || true
+              git fetch origin "$BRANCH"
+              git show "origin/$BRANCH:data.json" > /tmp/remote_data.json 2>/dev/null || echo '{}' > /tmp/remote_data.json
+              git reset --hard "origin/$BRANCH"
+
+              python - << 'PYEOF'
+          import json
+
+          def load(p):
+              try:
+                  with open(p, "r", encoding="utf-8") as f:
+                      return json.load(f)
+              except Exception:
+                  return {}
+
+          base = load("/tmp/base_data.json")
+          remote = load("/tmp/remote_data.json")
+          local = load("/tmp/local_data.json")
+
+          merged = dict(local)
+          b_st = base.get("state") or {}
+          r_st = remote.get("state") or {}
+          l_st = dict(local.get("state") or {})
+
+          # 1. settings：若遠端（網頁）有改過，保留遠端設定
+          if remote.get("settings") != base.get("settings"):
+              merged["settings"] = remote.get("settings", local.get("settings", {}))
+
+          # 2. portfolio：保留遠端（網頁）的增刪改，並聯集腳本新增的 notified_keys
+          if remote.get("portfolio") != base.get("portfolio"):
+              local_by_id = {h.get("id"): h for h in (local.get("portfolio") or []) if isinstance(h, dict)}
+              new_port = []
+              for h in (remote.get("portfolio") or []):
+                  if isinstance(h, dict):
+                      h = dict(h)
+                      lh = local_by_id.get(h.get("id"))
+                      if (
+                          lh
+                          and h.get("tranche_count") == lh.get("tranche_count")
+                          and h.get("last_buy_price") == lh.get("last_buy_price")
+                      ):
+                          h["notified_keys"] = sorted(
+                              set(h.get("notified_keys") or []) | set(lh.get("notified_keys") or [])
+                          )
+                  new_port.append(h)
+              merged["portfolio"] = new_port
+
+          # 3. watchlists：各分頁獨立三方合併
+          b_wl = base.get("watchlists") or {}
+          r_wl = remote.get("watchlists") or {}
+          l_wl = local.get("watchlists") or {}
+          m_wl = {}
+          for k in sorted(set(b_wl) | set(r_wl) | set(l_wl)):
+              bv, rv, lv = b_wl.get(k, []), r_wl.get(k, []), l_wl.get(k, [])
+              if rv == bv:
+                  m_wl[k] = lv
+              elif lv == bv:
+                  m_wl[k] = rv
+              elif k == "turnover_new" and l_st.get("turnover_new_done_date") != b_st.get("turnover_new_done_date"):
+                  m_wl[k] = lv
+              else:
+                  added_by_local = [x for x in lv if x not in bv and x not in rv]
+                  m_wl[k] = list(rv) + added_by_local
+          merged["watchlists"] = m_wl
+
+          # 4. stock_names：聯集保留
+          merged["stock_names"] = {**(remote.get("stock_names") or {}), **(local.get("stock_names") or {})}
+
+          # 5. foreign_stealth_meta：僅保留仍存在於名單中的標的
+          fs_set = set(m_wl.get("foreign_stealth", []))
+          m_meta = {**(remote.get("foreign_stealth_meta") or {}), **(local.get("foreign_stealth_meta") or {})}
+          merged["foreign_stealth_meta"] = {k: v for k, v in m_meta.items() if k in fs_set}
+
+          # 6. portfolio_status：移除遠端已刪除的持股狀態
+          valid_ids = {h.get("id") for h in (merged.get("portfolio") or []) if isinstance(h, dict)}
+          merged["portfolio_status"] = {
+              k: v for k, v in (local.get("portfolio_status") or {}).items() if k in valid_ids
+          }
+
+          # 7. alerts_today 與 state 旗標聯集（避免兩場重疊時漏掉前一筆紀錄或重複推播）
+          if r_st.get("date") == l_st.get("date"):
+              if remote.get("alerts_today") != base.get("alerts_today"):
+                  seen = {json.dumps(x, sort_keys=True, ensure_ascii=False) for x in (remote.get("alerts_today") or [])}
+                  m_alerts = list(remote.get("alerts_today") or [])
+                  for a in (local.get("alerts_today") or []):
+                      key = json.dumps(a, sort_keys=True, ensure_ascii=False)
+                      if key not in seen:
+                          m_alerts.append(a)
+                          seen.add(key)
+                  merged["alerts_today"] = m_alerts
+              l_st["sent_alert_keys"] = sorted(
+                  set(r_st.get("sent_alert_keys") or []) | set(l_st.get("sent_alert_keys") or [])
+              )
+
+          for flag in ("closing_done_date", "turnover_new_done_date", "foreign_stealth_done_date"):
+              if r_st.get(flag, "") > l_st.get(flag, ""):
+                  l_st[flag] = r_st[flag]
+          merged["state"] = l_st
+
+          with open("data.json", "w", encoding="utf-8") as f:
+              json.dump(merged, f, ensure_ascii=False, indent=2, allow_nan=False)
+          PYEOF
+
+              cp data.json /tmp/local_data.json
+              if git diff --quiet data.json; then
+                echo "合併後無額外變更"
+                exit 0
+              fi
+              git add data.json
+              git commit -m "Auto update data.json"
+              if git push origin "HEAD:$BRANCH"; then
+                echo "衝突合併並同步成功"
+                exit 0
+              fi
+            fi
+          done
+
+          echo "重試 3 次後仍無法同步 data.json"
+          exit 1
