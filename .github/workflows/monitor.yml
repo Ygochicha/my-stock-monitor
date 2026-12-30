@@ -1,10 +1,13 @@
 name: Stock Monitor
 
 on:
-  workflow_dispatch: # 允許手動按下按鈕立即測試
   schedule:
-    # 台股盤中 09:05 ~ 13:30 (台灣時間 = UTC 01:05 ~ 05:30)，週一到週五每 15 分鐘執行一次
-    - cron: "*/15 1-5 * * 1-5"
+    # 每個交易日台灣時間 09:05 ~ 13:35，每 15 分鐘執行一次 (UTC+8)
+    - cron: '5,20,35,50 1-5 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   run-monitor:
@@ -16,10 +19,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install shioaji FinMind requests
 
       - name: Run monitor script
         env:
@@ -29,3 +32,15 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: python monitor.py
+
+      - name: Commit updated data.json
+        run: |
+          if git diff --quiet data.json; then
+            echo "data.json 沒有變更"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add data.json
+            git commit -m "Auto update turnover_new in data.json"
+            git push
+          fi
