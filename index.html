@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股監控管理面板</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      max-width: 640px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    h2 { font-size: 1rem; margin-bottom: 10px; color: var(--accent); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    input[type="text"], input[type="password"] {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.9; }
+    button.save-btn {
+      width: 100%;
+      background: var(--success);
+      color: #052e16;
+      padding: 12px;
+      font-size: 1rem;
+      margin-top: 8px;
+    }
+    button.logout-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+    .chip span.del {
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: bold;
+      padding-left: 2px;
+    }
+    .empty { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+    .status {
+      text-align: center;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .hidden { display: none; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- 登入畫面 -->
+  <div id="login-view" class="card">
+    <h1>🔐 台股監控管理面板</h1>
+    <p class="hint" style="margin-bottom: 12px;">
+      請輸入你的 GitHub 資訊以安全讀寫 <code>data.json</code>（資料只會存在你自己的手機/電腦瀏覽器中）。
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input type="text" id="gh-owner" placeholder="GitHub 帳號名稱（例如 Ygochicha）" />
+      <input type="text" id="gh-repo" placeholder="專案名稱（例如 my-stock-monitor）" value="my-stock-monitor" />
+      <input type="password" id="gh-token" placeholder="GitHub Token (Fine-grained / Classic)" />
+      <button onclick="login()">登入並載入清單</button>
+    </div>
+    <div id="login-status" class="status"></div>
+  </div>
+
+  <!-- 主管理畫面 -->
+  <div id="app-view" class="hidden">
+    <div class="header-row">
+      <h1 style="margin:0;">📈 台股監控面板</h1>
+      <button class="logout-btn" onclick="logout()">登出</button>
+    </div>
+
+    <!-- 靜音開關 -->
+    <div class="card toggle-row">
+      <div>
+        <strong style="font-size:1rem;">🔕 靜音模式</strong>
+        <div class="hint" style="margin:2px 0 0;">開啟後將暫停發送 Telegram 通知</div>
+      </div>
+      <input type="checkbox" id="mute-toggle" style="width:22px; height:22px; accent-color:#38bdf8;" onchange="toggleMute()" />
+    </div>
+
+    <!-- 動態產生各清單區塊 -->
+    <div id="lists-container"></div>
+
+    <button class="save-btn" onclick="saveData()">💾 儲存變更到 GitHub</button>
+    <div id="save-status" class="status"></div>
+  </div>
+
+  <script>
+    const STRATEGY_LABELS = {
+      portfolio: "💼 持股追蹤",
+      weekly_trend: "📊 週趨勢",
+      surge_week: "🚀 週漲勢",
+      boss_type: "👑 主力型",
+      growth_10: "🌱 成長10",
+      foreign_stealth: "🕵️ 外資偷吃"
+    };
+
+    let currentSha = "";
+    let appData = {
+      portfolio: [],
+      watchlists: {
+        weekly_trend: [],
+        surge_week: [],
+        boss_type: [],
+        growth_10: [],
+        foreign_stealth: []
+      },
+      settings: { muted: false }
+    };
+
+    function getCreds() {
+      return {
+        owner: localStorage.getItem("gh_owner") || "",
+        repo: localStorage.getItem("gh_repo") || "",
+        token: localStorage.getItem("gh_token") || ""
+      };
+    }
+
+    function setStatus(id, msg, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.style.color = isError ? "#ef4444" : "#22c55e";
+    }
+
+    async function login() {
+      const owner = document.getElementById("gh-owner").value.trim();
+      const repo = document.getElementById("gh-repo").value.trim();
+      const token = document.getElementById("gh-token").value.trim();
+      if (!owner || !repo || !token) {
+        return setStatus("login-status", "請填寫完整資訊", true);
+      }
+      setStatus("login-status", "連線中...");
+      try {
+        await fetchData(owner, repo, token);
+        localStorage.setItem("gh_owner", owner);
+        localStorage.setItem("gh_repo", repo);
+        localStorage.setItem("gh_token", token);
+        document.getElementById("login-view").classList.add("hidden");
+        document.getElementById("app-view").classList.remove("hidden");
+        renderApp();
+      } catch (err) {
+        setStatus("login-status", "連線失敗：" + err.message, true);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("gh_token");
+      location.reload();
+    }
+
+    async function fetchData(owner, repo, token) {
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/data.json`;
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json"
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      currentSha = json.sha;
+      const decoded = decodeURIComponent(escape(atob(json.content.replace(/\n/g, ""))));
+      appData = JSON.parse(decoded);
+    }
+
+    function getListArray(key) {
+      if (key === "portfolio") return appData.portfolio;
+      return appData.watchlists[key];
+    }
+
+    function addStock(key) {
+      const input = document.getElementById(`input-${key}`);
+      const code = input.value.trim().toUpperCase();
+      if (!code) return;
+      const arr = getListArray(key);
+      if (!arr.includes(code)) {
+        arr.push(code);
+        renderApp();
+      }
+      input.value = "";
+    }
+
+    function removeStock(key, code) {
+      if (key === "portfolio") {
+        appData.portfolio = appData.portfolio.filter(c => c !== code);
+      } else {
+        appData.watchlists[key] = appData.watchlists[key].filter(c => c !== code);
+      }
+      renderApp();
+    }
+
+    function toggleMute() {
+      appData.settings.muted = document.getElementById("mute-toggle").checked;
+    }
+
+    function renderApp() {
+      document.getElementById("mute-toggle").checked = !!appData.settings?.muted;
+      const container = document.getElementById("lists-container");
+      container.innerHTML = "";
+
+      Object.keys(STRATEGY_LABELS).forEach(key => {
+        const arr = getListArray(key) || [];
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h2>${STRATEGY_LABELS[key]}</h2>
+          <div class="row">
+            <input type="text" id="input-${key}" placeholder="輸入股票代號（如 2330）" onkeydown="if(event.key==='Enter') addStock('${key}')" />
+            <button onclick="addStock('${key}')">新增</button>
+          </div>
+          <div class="chips">
+            ${arr.length
+              ? arr.map(code => `<span class="chip">${code}<span class="del" onclick="removeStock('${key}','${code}')">×</span></span>`).join("")
+              : `<span class="empty">目前沒有股票</span>`
+            }
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function saveData() {
+      const { owner, repo, token } = getCreds();
+      setStatus("save-status", "正在儲存到 GitHub...");
+      try {
+        const contentStr = JSON.stringify(appData, null, 2);
+        const encoded = btoa(unescape(encodeURIComponent(contentStr)));
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/data.json`;
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Update data.json from Web Panel",
+            content: encoded,
+            sha: currentSha
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        currentSha = json.content.sha;
+        setStatus("save-status", "✅ 已成功儲存！下次排程將自動套用。");
+      } catch (err) {
+        setStatus("save-status", "儲存失敗：" + err.message, true);
+      }
+    }
+
+    // 自動檢查是否已登入過
+    window.addEventListener("DOMContentLoaded", async () => {
+      const { owner, repo, token } = getCreds();
+      if (owner) document.getElementById("gh-owner").value = owner;
+      if (repo) document.getElementById("gh-repo").value = repo;
+      if (owner && repo && token) {
+        try {
+          await fetchData(owner, repo, token);
+          document.getElementById("login-view").classList.add("hidden");
+          document.getElementById("app-view").classList.remove("hidden");
+          renderApp();
+        } catch (e) {
+          localStorage.removeItem("gh_token");
+        }
+      }
+    });
+  </script>
+</body>
+</html>
