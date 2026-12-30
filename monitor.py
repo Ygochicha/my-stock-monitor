@@ -49,11 +49,13 @@ def load_data(path: str = "data.json") -> dict:
                 "foreign_stealth": [],
                 "turnover_new": [],
             },
+            "stock_names": {},
             "settings": {"muted": False},
         }
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
     data.setdefault("watchlists", {}).setdefault("turnover_new", [])
+    data.setdefault("stock_names", {})
     return data
 
 
@@ -72,7 +74,6 @@ def fetch_twse_tpex_top50(dt: datetime) -> set[str]:
     """從證交所(TWSE)與櫃買(TPEx)官方免費API抓取指定日期成交金額前50名純個股"""
     amounts: dict[str, int] = {}
 
-    # 1. 上市 (TWSE)
     date_twse = dt.strftime("%Y%m%d")
     twse_url = f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={date_twse}&type=ALLBUT0999&response=json"
     try:
@@ -91,7 +92,6 @@ def fetch_twse_tpex_top50(dt: datetime) -> set[str]:
     except Exception as e:
         print(f"TWSE {date_twse} 抓取失敗: {e}")
 
-    # 2. 上櫃 (TPEx)
     roc_year = dt.year - 1911
     date_tpex = f"{roc_year}/{dt.strftime('%m/%d')}"
     tpex_url = f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={date_tpex}&response=json"
@@ -164,18 +164,19 @@ def find_turnover_new_top50(api: sj.Shioaji) -> list[str] | None:
         return None
 
 
-def fetch_latest_prices_shioaji(api: sj.Shioaji, codes: list[str]) -> dict[str, dict]:
+def fetch_latest_prices_shioaji(api: sj.Shioaji, codes: list[str]) -> tuple[dict[str, dict], dict[str, str]]:
     results = {}
+    name_map = {}
     if not codes:
-        return results
+        return results, name_map
     try:
         contracts = []
-        name_map = {}
         for code in codes:
             c = api.Contracts.Stocks.get(code)
             if c:
                 contracts.append(c)
-                name_map[code] = c.name or ""
+                if c.name:
+                    name_map[code] = c.name
         if contracts:
             snapshots = api.snapshots(contracts)
             for snap in snapshots:
@@ -187,7 +188,7 @@ def fetch_latest_prices_shioaji(api: sj.Shioaji, codes: list[str]) -> dict[str, 
                 }
     except Exception as e:
         print(f"Shioaji 抓取行情失敗: {e}")
-    return results
+    return results, name_map
 
 
 def check_finmind_chip(code: str) -> str:
@@ -223,6 +224,8 @@ def main():
 
     watchlists = data.get("watchlists", {})
     portfolio = data.get("portfolio", [])
+    stock_names = data.get("stock_names", {})
+    data_changed = False
 
     strategy_names = {
         "weekly_trend": "週趨勢",
@@ -239,12 +242,12 @@ def main():
         try:
             api.login(api_key=SHIOAJI_API_KEY, secret_key=SHIOAJI_SECRET_KEY)
 
-            # 1. 更新「成值新上榜」（Shioaji 當日即時前50 vs TWSE/TPEx 官方前5日）
+            # 1. 更新「成值新上榜」
             new_top50 = find_turnover_new_top50(api)
-            if new_top50 is not None:
+            if new_top50 is not None and watchlists.get("turnover_new") != new_top50:
                 watchlists["turnover_new"] = new_top50
                 data["watchlists"] = watchlists
-                save_data(data)
+                data_changed = True
 
             # 2. 抓取所有股池最新報價與中文名稱
             all_codes = sorted(
@@ -253,7 +256,17 @@ def main():
                     + [str(c) for lst in watchlists.values() for c in lst]
                 )
             )
-            quotes = fetch_latest_prices_shioaji(api, all_codes)
+            quotes, fetched_names = fetch_latest_prices_shioaji(api, all_codes)
+
+            # 3. 更新中文名稱對照表，讓網頁面板也能顯示中文名
+            for code, name in fetched_names.items():
+                if stock_names.get(code) != name:
+                    stock_names[code] = name
+                    data_changed = True
+
+            if data_changed:
+                data["stock_names"] = stock_names
+                save_data(data)
         except Exception as e:
             print(f"Shioaji 連線失敗: {e}")
         finally:
@@ -287,7 +300,8 @@ def main():
                 title = f"{code} {q['name']}".strip()
                 lines.append(f"• {title}：<b>{q['close']}</b> ({q['change_rate']:+.2f}%) 量:{q['volume']}")
             else:
-                lines.append(f"• {code}：尚無即時報價")
+                title = f"{code} {stock_names.get(str(code), '')}".strip()
+                lines.append(f"• {title}：尚無即時報價")
 
     for key, label in strategy_names.items():
         codes = watchlists.get(key, [])
@@ -301,7 +315,8 @@ def main():
                 title = f"{code} {q['name']}".strip()
                 lines.append(f"• {title}：<b>{q['close']}</b> ({q['change_rate']:+.2f}%){extra}")
             else:
-                lines.append(f"• {code}：尚無即時報價{extra}")
+                title = f"{code} {stock_names.get(str(code), '')}".strip()
+                lines.append(f"• {title}：尚無即時報價{extra}")
 
     send_telegram("\n".join(lines))
 
