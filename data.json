@@ -11,6 +11,18 @@
       "tranche_count": 1,
       "last_buy_price": 394,
       "notified_keys": []
+    },
+    {
+      "id": "6285_myaw30fr",
+      "code": "6285",
+      "strategy": "boss_type",
+      "avg_cost": 268,
+      "shares": 1,
+      "buy_date": "2026-12-30",
+      "half_year_entry": false,
+      "tranche_count": 1,
+      "last_buy_price": 268,
+      "notified_keys": []
     }
   ],
   "watchlists": {
