@@ -3,37 +3,37 @@
     {
       "id": "2049_myaw1jof",
       "code": "2049",
-      "strategy": "surge_week",
-      "avg_cost": 394,
+      "avg_cost": 394.0,
       "shares": 1,
+      "strategy": "surge_week",
       "buy_date": "2026-12-29",
       "half_year_entry": false,
       "tranche_count": 1,
-      "last_buy_price": 394,
+      "last_buy_price": 394.0,
       "notified_keys": []
     },
     {
       "id": "6285_myaw30fr",
       "code": "6285",
-      "strategy": "boss_type",
-      "avg_cost": 268,
+      "avg_cost": 268.0,
       "shares": 1,
+      "strategy": "boss_type",
       "buy_date": "2026-12-30",
       "half_year_entry": false,
       "tranche_count": 1,
-      "last_buy_price": 268,
+      "last_buy_price": 268.0,
       "notified_keys": []
     },
     {
       "id": "3661_myawpx3c",
       "code": "3661",
-      "strategy": "boss_type",
-      "avg_cost": 3945,
+      "avg_cost": 3945.0,
       "shares": 1,
+      "strategy": "boss_type",
       "buy_date": "2026-12-31",
       "half_year_entry": true,
       "tranche_count": 1,
-      "last_buy_price": 3945,
+      "last_buy_price": 3945.0,
       "notified_keys": []
     }
   ],
@@ -71,13 +71,15 @@
       "2615"
     ],
     "turnover_new": [
-      "2603",
-      "3029",
-      "3374",
-      "3704",
-      "5483",
-      "6182",
-      "6442"
+      "2468",
+      "2480",
+      "3014",
+      "3163",
+      "3491",
+      "3532",
+      "4540",
+      "6166",
+      "6690"
     ]
   },
   "stock_names": {
@@ -119,7 +121,16 @@
     "6533": "晶心科",
     "7750": "新代",
     "8069": "元太",
-    "8926": "台汽電"
+    "8926": "台汽電",
+    "2480": "敦陽科",
+    "3014": "聯陽",
+    "3163": "波若威",
+    "3491": "昇達科",
+    "3532": "台勝科",
+    "4540": "全球傳動",
+    "6166": "凌華",
+    "6285": "啟碁",
+    "6690": "安碁資訊"
   },
   "settings": {
     "muted": false
@@ -129,483 +140,403 @@
       "label": "加權",
       "wind": "強風",
       "cycle": "交界循環",
-      "bias_pct": 1.18,
+      "bias_pct": 0.67,
       "delta_dir": "up",
       "delta_text": "▲ 較昨轉強",
-      "close": 39075.91,
-      "ma20": 38618.54,
-      "macd_hist": 271.58,
-      "date": "2026-12-30"
+      "close": 38752.65,
+      "ma20": 38493.57,
+      "macd_hist": 277.9,
+      "date": "2026-12-31"
     },
     "otc": {
       "label": "櫃買",
-      "wind": "陣風",
+      "wind": "強風",
       "cycle": "交界循環",
-      "bias_pct": -0.05,
+      "bias_pct": 0.8,
       "delta_dir": "up",
       "delta_text": "▲ 較昨轉強",
-      "close": 299.96,
-      "ma20": 300.12,
-      "macd_hist": 2.04,
-      "date": "2026-12-30"
+      "close": 302.07,
+      "ma20": 299.68,
+      "macd_hist": 2.3,
+      "date": "2026-12-31"
     },
-    "updated_at": "2026-12-30 23:39"
+    "updated_at": "2026-12-31 10:39"
   },
   "quotes": {
-    "1326": {
-      "name": "台化",
-      "close": 63.8,
-      "prev_close": 63.3,
-      "open": 62.7,
-      "high": 64.1,
-      "low": 61.5,
-      "change_rate": 0.78,
-      "volume": 11494,
-      "amount": 726522100
-    },
     "2049": {
       "name": "上銀",
-      "close": 386,
-      "prev_close": 398,
-      "open": 397,
-      "high": 400.5,
-      "low": 379,
-      "change_rate": -3.01,
-      "volume": 7629,
-      "amount": 2950085500
+      "close": 395.0,
+      "prev_close": 386.0,
+      "open": 384.5,
+      "high": 406.5,
+      "low": 375.5,
+      "change_rate": 2.33,
+      "volume": 12978,
+      "amount": 5139656000
     },
     "2345": {
       "name": "智邦",
-      "close": 1705,
-      "prev_close": 1710,
-      "open": 1675,
-      "high": 1705,
-      "low": 1625,
-      "change_rate": -0.29,
-      "volume": 2099,
-      "amount": 3509890000
-    },
-    "2353": {
-      "name": "宏碁",
-      "close": 30.65,
-      "prev_close": 31.1,
-      "open": 30.95,
-      "high": 31.6,
-      "low": 30.65,
-      "change_rate": -1.44,
-      "volume": 32093,
-      "amount": 998299950
+      "close": 1875.0,
+      "prev_close": 1705.0,
+      "open": 1840.0,
+      "high": 1875.0,
+      "low": 1750.0,
+      "change_rate": 9.97,
+      "volume": 5063,
+      "amount": 9291555000
     },
     "2379": {
       "name": "瑞昱",
-      "close": 917,
-      "prev_close": 910,
-      "open": 920,
-      "high": 952,
-      "low": 905,
-      "change_rate": 0.76,
-      "volume": 7754,
-      "amount": 7149841000
-    },
-    "2385": {
-      "name": "群光",
-      "close": 103,
-      "prev_close": 100.5,
-      "open": 101,
-      "high": 103,
-      "low": 100.5,
-      "change_rate": 2.48,
-      "volume": 4034,
-      "amount": 411538500
+      "close": 921.0,
+      "prev_close": 917.0,
+      "open": 904.0,
+      "high": 959.0,
+      "low": 904.0,
+      "change_rate": 0.43,
+      "volume": 4647,
+      "amount": 4347437000
     },
     "2395": {
       "name": "研華",
-      "close": 805,
-      "prev_close": 838,
-      "open": 826,
-      "high": 843,
-      "low": 798,
-      "change_rate": -3.93,
-      "volume": 3226,
-      "amount": 2619355000
+      "close": 812.0,
+      "prev_close": 805.0,
+      "open": 795.0,
+      "high": 830.0,
+      "low": 795.0,
+      "change_rate": 0.86,
+      "volume": 1172,
+      "amount": 954471000
     },
     "2468": {
       "name": "華經",
-      "close": 65,
-      "prev_close": 61.3,
-      "open": 63,
-      "high": 67.1,
-      "low": 63,
-      "change_rate": 6.03,
-      "volume": 26302,
-      "amount": 1716343100
+      "close": 67.8,
+      "prev_close": 65.0,
+      "open": 65.5,
+      "high": 70.1,
+      "low": 65.5,
+      "change_rate": 4.3,
+      "volume": 26387,
+      "amount": 1799039900
     },
-    "2474": {
-      "name": "可成",
-      "close": 204.5,
-      "prev_close": 200.5,
-      "open": 199,
-      "high": 204.5,
-      "low": 199,
-      "change_rate": 1.99,
-      "volume": 4479,
-      "amount": 905093000
-    },
-    "2603": {
-      "name": "長榮",
-      "close": 269.5,
-      "prev_close": 261,
-      "open": 259.5,
-      "high": 270.5,
-      "low": 259,
-      "change_rate": 3.25,
-      "volume": 12178,
-      "amount": 3268199500
+    "2480": {
+      "name": "敦陽科",
+      "close": 251.0,
+      "prev_close": 232.5,
+      "open": 237.0,
+      "high": 254.5,
+      "low": 230.5,
+      "change_rate": 7.95,
+      "volume": 12945,
+      "amount": 3138786500
     },
     "2615": {
       "name": "萬海",
-      "close": 108.5,
-      "prev_close": 105.5,
-      "open": 104.5,
-      "high": 108.5,
-      "low": 104,
-      "change_rate": 2.84,
-      "volume": 6608,
-      "amount": 709956000
+      "close": 105.5,
+      "prev_close": 108.5,
+      "open": 107.5,
+      "high": 109.0,
+      "low": 105.0,
+      "change_rate": -2.76,
+      "volume": 2777,
+      "amount": 297333500
     },
-    "2634": {
-      "name": "漢翔",
-      "close": 56.1,
-      "prev_close": 56,
-      "open": 56,
-      "high": 57.7,
-      "low": 55.9,
-      "change_rate": 0.17,
-      "volume": 7700,
-      "amount": 436053500
+    "3014": {
+      "name": "聯陽",
+      "close": 158.0,
+      "prev_close": 148.5,
+      "open": 149.0,
+      "high": 162.0,
+      "low": 145.0,
+      "change_rate": 6.39,
+      "volume": 16511,
+      "amount": 2502194000
     },
-    "3029": {
-      "name": "零壹",
-      "close": 184.5,
-      "prev_close": 170.5,
-      "open": 174.5,
-      "high": 187.5,
-      "low": 173,
-      "change_rate": 8.21,
-      "volume": 28030,
-      "amount": 5051884500
+    "3163": {
+      "name": "波若威",
+      "close": 401.5,
+      "prev_close": 390.5,
+      "open": 405.0,
+      "high": 424.0,
+      "low": 398.0,
+      "change_rate": 2.81,
+      "volume": 9580,
+      "amount": 3934671000
     },
-    "3035": {
-      "name": "智原",
-      "close": 189,
-      "prev_close": 190,
-      "open": 188,
-      "high": 192,
-      "low": 186.5,
-      "change_rate": -0.52,
-      "volume": 2425,
-      "amount": 457210000
+    "3491": {
+      "name": "昇達科",
+      "close": 1555.0,
+      "prev_close": 1490.0,
+      "open": 1460.0,
+      "high": 1590.0,
+      "low": 1435.0,
+      "change_rate": 4.36,
+      "volume": 1078,
+      "amount": 1630240000
     },
-    "3374": {
-      "name": "精材",
-      "close": 276,
-      "prev_close": 266,
-      "open": 269.5,
-      "high": 279,
-      "low": 260,
-      "change_rate": 3.75,
-      "volume": 12895,
-      "amount": 3502711500
+    "3532": {
+      "name": "台勝科",
+      "close": 202.5,
+      "prev_close": 199.0,
+      "open": 194.5,
+      "high": 217.5,
+      "low": 194.5,
+      "change_rate": 1.75,
+      "volume": 7791,
+      "amount": 1624482000
     },
     "3533": {
       "name": "嘉澤",
-      "close": 1760,
-      "prev_close": 1735,
-      "open": 1735,
-      "high": 1790,
-      "low": 1680,
-      "change_rate": 1.44,
-      "volume": 435,
-      "amount": 759190000
+      "close": 1800.0,
+      "prev_close": 1760.0,
+      "open": 1740.0,
+      "high": 1800.0,
+      "low": 1715.0,
+      "change_rate": 2.27,
+      "volume": 116,
+      "amount": 204680000
     },
     "3563": {
       "name": "牧德",
-      "close": 584,
-      "prev_close": 579,
-      "open": 575,
-      "high": 595,
-      "low": 568,
-      "change_rate": 0.86,
-      "volume": 540,
-      "amount": 315579000
+      "close": 579.0,
+      "prev_close": 584.0,
+      "open": 576.0,
+      "high": 580.0,
+      "low": 570.0,
+      "change_rate": -0.85,
+      "volume": 171,
+      "amount": 98366000
     },
     "3661": {
       "name": "世芯-KY",
-      "close": 3920,
-      "prev_close": 3855,
-      "open": 3820,
-      "high": 3950,
-      "low": 3730,
-      "change_rate": 1.68,
-      "volume": 2026,
-      "amount": 7819415000
+      "close": 3995.0,
+      "prev_close": 3920.0,
+      "open": 3850.0,
+      "high": 4010.0,
+      "low": 3835.0,
+      "change_rate": 1.91,
+      "volume": 1062,
+      "amount": 4194920000
     },
-    "3704": {
-      "name": "合勤控",
-      "close": 58.8,
-      "prev_close": 56,
-      "open": 57.3,
-      "high": 61.6,
-      "low": 56.7,
-      "change_rate": 5,
-      "volume": 72148,
-      "amount": 4275216700
-    },
-    "3706": {
-      "name": "神達",
-      "close": 70.3,
-      "prev_close": 69.6,
-      "open": 69.8,
-      "high": 70.3,
-      "low": 68.6,
-      "change_rate": 1,
-      "volume": 6526,
-      "amount": 454351000
+    "4540": {
+      "name": "全球傳動",
+      "close": 80.2,
+      "prev_close": 73.8,
+      "open": 74.2,
+      "high": 81.1,
+      "low": 72.6,
+      "change_rate": 8.67,
+      "volume": 28760,
+      "amount": 2276935500
     },
     "4576": {
       "name": "大銀微系統",
-      "close": 303,
-      "prev_close": 301.5,
-      "open": 298,
-      "high": 303,
-      "low": 292,
-      "change_rate": 0.49,
-      "volume": 3864,
-      "amount": 1148784000
+      "close": 306.0,
+      "prev_close": 303.0,
+      "open": 296.0,
+      "high": 318.5,
+      "low": 294.0,
+      "change_rate": 0.99,
+      "volume": 8334,
+      "amount": 2583277500
     },
     "4904": {
       "name": "遠傳",
-      "close": 103,
-      "prev_close": 101.5,
-      "open": 101,
-      "high": 103,
-      "low": 100,
-      "change_rate": 1.47,
-      "volume": 13217,
-      "amount": 1342815000
+      "close": 100.5,
+      "prev_close": 103.0,
+      "open": 102.0,
+      "high": 102.5,
+      "low": 100.5,
+      "change_rate": -2.42,
+      "volume": 4388,
+      "amount": 446006500
     },
-    "4919": {
-      "name": "新唐",
-      "close": 116,
-      "prev_close": 120.5,
-      "open": 120,
-      "high": 124.5,
-      "low": 116,
-      "change_rate": -3.73,
-      "volume": 8996,
-      "amount": 1072991500
+    "6166": {
+      "name": "凌華",
+      "close": 142.0,
+      "prev_close": 137.5,
+      "open": 136.0,
+      "high": 151.0,
+      "low": 136.0,
+      "change_rate": 3.27,
+      "volume": 12365,
+      "amount": 1815247500
     },
-    "4938": {
-      "name": "和碩",
-      "close": 94.5,
-      "prev_close": 93.2,
-      "open": 93.3,
-      "high": 97,
-      "low": 92.1,
-      "change_rate": 1.39,
-      "volume": 18879,
-      "amount": 1797981100
-    },
-    "5483": {
-      "name": "中美晶",
-      "close": 161.5,
-      "prev_close": 163,
-      "open": 163.5,
-      "high": 175.5,
-      "low": 161.5,
-      "change_rate": -0.92,
-      "volume": 22298,
-      "amount": 3751244500
-    },
-    "6139": {
-      "name": "亞翔",
-      "close": 620,
-      "prev_close": 616,
-      "open": 613,
-      "high": 625,
-      "low": 604,
-      "change_rate": 0.64,
-      "volume": 1196,
-      "amount": 738368000
-    },
-    "6182": {
-      "name": "合晶",
-      "close": 62.1,
-      "prev_close": 60.8,
-      "open": 62.7,
-      "high": 65.5,
-      "low": 60.8,
-      "change_rate": 2.13,
-      "volume": 57672,
-      "amount": 3618416800
+    "6285": {
+      "name": "啟碁",
+      "close": 284.0,
+      "prev_close": 271.5,
+      "open": 266.5,
+      "high": 290.0,
+      "low": 263.0,
+      "change_rate": 4.6,
+      "volume": 25159,
+      "amount": 7017077500
     },
     "6414": {
       "name": "樺漢",
-      "close": 368.5,
-      "prev_close": 375.5,
-      "open": 372.5,
-      "high": 385.5,
-      "low": 366.5,
-      "change_rate": -1.86,
-      "volume": 952,
-      "amount": 355398500
-    },
-    "6426": {
-      "name": "統新",
-      "close": 256.5,
-      "prev_close": 259.5,
-      "open": 257,
-      "high": 271,
-      "low": 253,
-      "change_rate": -1.15,
-      "volume": 1995,
-      "amount": 518926000
+      "close": 401.0,
+      "prev_close": 368.5,
+      "open": 369.0,
+      "high": 403.0,
+      "low": 367.0,
+      "change_rate": 8.81,
+      "volume": 2058,
+      "amount": 804445500
     },
     "6442": {
       "name": "光聖",
-      "close": 996,
-      "prev_close": 995,
-      "open": 976,
-      "high": 1045,
-      "low": 971,
-      "change_rate": 0.1,
-      "volume": 3413,
-      "amount": 3405551000
-    },
-    "6472": {
-      "name": "保瑞",
-      "close": 377,
-      "prev_close": 354,
-      "open": 354,
-      "high": 383.5,
-      "low": 354,
-      "change_rate": 6.49,
-      "volume": 1113,
-      "amount": 413156000
-    },
-    "6505": {
-      "name": "台塑化",
-      "close": 82.1,
-      "prev_close": 78,
-      "open": 76.5,
-      "high": 82.1,
-      "low": 76.2,
-      "change_rate": 5.25,
-      "volume": 13704,
-      "amount": 1100787600
+      "close": 992.0,
+      "prev_close": 996.0,
+      "open": 971.0,
+      "high": 1005.0,
+      "low": 971.0,
+      "change_rate": -0.4,
+      "volume": 987,
+      "amount": 979855000
     },
     "6510": {
       "name": "精測",
-      "close": 1740,
-      "prev_close": 1745,
-      "open": 1730,
-      "high": 1740,
-      "low": 1635,
-      "change_rate": -0.28,
-      "volume": 348,
-      "amount": 588570000
+      "close": 1710.0,
+      "prev_close": 1740.0,
+      "open": 1690.0,
+      "high": 1720.0,
+      "low": 1675.0,
+      "change_rate": -1.72,
+      "volume": 86,
+      "amount": 146055000
     },
     "6515": {
       "name": "穎崴",
-      "close": 2645,
-      "prev_close": 2750,
-      "open": 2710,
-      "high": 2710,
-      "low": 2570,
-      "change_rate": -3.81,
-      "volume": 432,
-      "amount": 1127235000
+      "close": 2620.0,
+      "prev_close": 2645.0,
+      "open": 2580.0,
+      "high": 2630.0,
+      "low": 2540.0,
+      "change_rate": -0.94,
+      "volume": 90,
+      "amount": 233395000
     },
     "6526": {
       "name": "達發",
-      "close": 897,
-      "prev_close": 916,
-      "open": 915,
-      "high": 926,
-      "low": 870,
-      "change_rate": -2.07,
-      "volume": 2111,
-      "amount": 1889506000
+      "close": 900.0,
+      "prev_close": 897.0,
+      "open": 884.0,
+      "high": 920.0,
+      "low": 884.0,
+      "change_rate": 0.33,
+      "volume": 872,
+      "amount": 788093000
     },
-    "6533": {
-      "name": "晶心科",
-      "close": 253,
-      "prev_close": 258,
-      "open": 255,
-      "high": 270,
-      "low": 250,
-      "change_rate": -1.93,
-      "volume": 3462,
-      "amount": 892345000
+    "6690": {
+      "name": "安碁資訊",
+      "close": 449.5,
+      "prev_close": 409.0,
+      "open": 436.5,
+      "high": 449.5,
+      "low": 424.0,
+      "change_rate": 9.9,
+      "volume": 3817,
+      "amount": 1682869000
     },
     "7750": {
       "name": "新代",
-      "close": 1555,
-      "prev_close": 1605,
-      "open": 1600,
-      "high": 1615,
-      "low": 1525,
-      "change_rate": -3.11,
-      "volume": 572,
-      "amount": 892045000
+      "close": 1655.0,
+      "prev_close": 1555.0,
+      "open": 1530.0,
+      "high": 1690.0,
+      "low": 1530.0,
+      "change_rate": 6.43,
+      "volume": 849,
+      "amount": 1382970000
     },
     "8069": {
       "name": "元太",
-      "close": 147,
-      "prev_close": 150,
-      "open": 150,
-      "high": 151.5,
-      "low": 146.5,
-      "change_rate": -2,
-      "volume": 6604,
-      "amount": 980463000
-    },
-    "8926": {
-      "name": "台汽電",
-      "close": 56.5,
-      "prev_close": 58.9,
-      "open": 58.2,
-      "high": 58.4,
-      "low": 56.5,
-      "change_rate": -4.07,
-      "volume": 2055,
-      "amount": 118054200
+      "close": 146.5,
+      "prev_close": 147.0,
+      "open": 145.5,
+      "high": 149.5,
+      "low": 145.5,
+      "change_rate": -0.34,
+      "volume": 2953,
+      "amount": 434917000
     }
   },
   "watchlist_signals": {
     "weekly_trend": {
+      "2395": "拉回至 5MA/10MA 進場區",
+      "2049": "拉回至 5MA/10MA 進場區",
       "6526": "拉回至 5MA 進場區"
     },
     "surge_week": {
-      "4576": "拉回至 5MA 進場區"
+      "2395": "拉回至 5MA/10MA 進場區",
+      "2049": "拉回至 5MA/10MA 進場區",
+      "4576": "拉回至 5MA/10MA 進場區"
     },
     "boss_type": {
-      "2468": "交界循環，拉回 20MA～季線可打第一筆",
-      "3661": "碰到半年線，可打一筆（半年線停損） / 交界循環，碰到季線打第二筆"
+      "3661": "交界循環，碰到季線打第二筆",
+      "2468": "交界循環，拉回 20MA～季線可打第一筆"
     },
     "growth_10": {},
     "foreign_stealth": {},
     "turnover_new": {
-      "2603": "今日名單",
-      "3029": "今日名單",
-      "3374": "今日名單",
-      "3704": "今日名單",
-      "5483": "今日名單",
-      "6182": "今日名單",
-      "6442": "今日名單"
+      "2468": "今日新上榜",
+      "2480": "今日新上榜",
+      "3014": "今日新上榜",
+      "3163": "今日新上榜",
+      "3491": "今日新上榜",
+      "3532": "今日新上榜",
+      "4540": "今日新上榜",
+      "6166": "今日新上榜",
+      "6690": "今日新上榜"
     }
   },
-  "portfolio_status": {},
+  "portfolio_status": {
+    "2049_myaw1jof": {
+      "code": "2049",
+      "name": "上銀",
+      "strategy": "surge_week",
+      "close": 395.0,
+      "pnl_amt": 1.0,
+      "pnl_pct": 0.25,
+      "status_tag": "正常",
+      "status_level": "normal",
+      "status_note": "守穩 10MA(379.90)",
+      "below_ma_days": 0,
+      "next_add_price": null,
+      "dist_to_add_pct": null,
+      "triggered_alert": ""
+    },
+    "6285_myaw30fr": {
+      "code": "6285",
+      "name": "啟碁",
+      "strategy": "boss_type",
+      "close": 284.0,
+      "pnl_amt": 16.0,
+      "pnl_pct": 5.97,
+      "status_tag": "正常",
+      "status_level": "normal",
+      "status_note": "守穩季線(222.82)",
+      "below_ma_days": 0,
+      "next_add_price": null,
+      "dist_to_add_pct": null,
+      "triggered_alert": ""
+    },
+    "3661_myawpx3c": {
+      "code": "3661",
+      "name": "世芯-KY",
+      "strategy": "boss_type",
+      "close": 3995.0,
+      "pnl_amt": 50.0,
+      "pnl_pct": 1.27,
+      "status_tag": "正常",
+      "status_level": "normal",
+      "status_note": "守穩半年線(3786.33)",
+      "below_ma_days": 0,
+      "next_add_price": null,
+      "dist_to_add_pct": null,
+      "triggered_alert": ""
+    }
+  },
   "foreign_stealth_meta": {
     "2468": {
       "added_date": "2026-12-29",
@@ -659,285 +590,149 @@
   },
   "alerts_today": [
     {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "2353",
-      "name": "宏碁",
-      "message": "新匯入｜鎖碼 43.06% / 位階 29.4% / 距EMA60 +4.38%"
+      "time": "10:39",
+      "source": "週趨勢",
+      "code": "2395",
+      "name": "研華",
+      "message": "拉回至 5MA/10MA 進場區（現價 812.0）"
     },
     {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "6505",
-      "name": "台塑化",
-      "message": "新匯入｜鎖碼 36.96% / 位階 43.7% / 距EMA60 -1.84%"
+      "time": "10:39",
+      "source": "週趨勢",
+      "code": "2049",
+      "name": "上銀",
+      "message": "拉回至 5MA/10MA 進場區（現價 395.0）"
     },
     {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "3563",
-      "name": "牧德",
-      "message": "新匯入｜鎖碼 32.82% / 位階 30.6% / 距EMA60 -1.19%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "4938",
-      "name": "和碩",
-      "message": "新匯入｜鎖碼 19.22% / 位階 57.8% / 距EMA60 +7.67%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "6414",
-      "name": "樺漢",
-      "message": "新匯入｜鎖碼 17.14% / 位階 42.3% / 距EMA60 +6.44%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "6139",
-      "name": "亞翔",
-      "message": "新匯入｜鎖碼 17.06% / 位階 28.2% / 距EMA60 +0.08%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "1326",
-      "name": "台化",
-      "message": "新匯入｜鎖碼 16.49% / 位階 60.0% / 距EMA60 -0.25%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "3533",
-      "name": "嘉澤",
-      "message": "新匯入｜鎖碼 14.45% / 位階 29.5% / 距EMA60 +3.83%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "3035",
-      "name": "智原",
-      "message": "新匯入｜鎖碼 14.08% / 位階 47.2% / 距EMA60 +2.25%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "3706",
-      "name": "神達",
-      "message": "新匯入｜鎖碼 11.31% / 位階 36.8% / 距EMA60 +1.55%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "2385",
-      "name": "群光",
-      "message": "新匯入｜鎖碼 10.54% / 位階 29.0% / 距EMA60 +6.02%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "7750",
-      "name": "新代",
-      "message": "新匯入｜鎖碼 8.68% / 位階 32.4% / 距EMA60 -1.16%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "8926",
-      "name": "台汽電",
-      "message": "新匯入｜鎖碼 7.85% / 位階 37.4% / 距EMA60 +6.86%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "6426",
-      "name": "統新",
-      "message": "新匯入｜鎖碼 5.0% / 位階 52.2% / 距EMA60 -2.11%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "4919",
-      "name": "新唐",
-      "message": "新匯入｜鎖碼 3.5% / 位階 36.7% / 距EMA60 +4.28%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "6533",
-      "name": "晶心科",
-      "message": "新匯入｜鎖碼 2.73% / 位階 42.2% / 距EMA60 +4.97%"
-    },
-    {
-      "time": "20:04",
-      "source": "外資偷買",
-      "code": "2468",
-      "name": "華經",
-      "message": "新匯入｜鎖碼 2.3% / 位階 65.0% / 距EMA60 +4.85%"
-    },
-    {
-      "time": "20:13",
-      "source": "外資偷買",
-      "code": "2615",
-      "name": "萬海",
-      "message": "新匯入｜鎖碼 23.56% / 位階 57.7% / 距EMA60 +3.55%"
-    },
-    {
-      "time": "20:13",
-      "source": "外資偷買",
-      "code": "6472",
-      "name": "保瑞",
-      "message": "新匯入｜鎖碼 12.06% / 位階 32.3% / 距EMA60 +7.16%"
-    },
-    {
-      "time": "20:13",
-      "source": "外資偷買",
-      "code": "4904",
-      "name": "遠傳",
-      "message": "新匯入｜鎖碼 9.79% / 位階 53.0% / 距EMA60 -2.06%"
-    },
-    {
-      "time": "20:13",
-      "source": "外資偷買",
-      "code": "2634",
-      "name": "漢翔",
-      "message": "新匯入｜鎖碼 2.62% / 位階 39.1% / 距EMA60 +2.63%"
-    },
-    {
-      "time": "20:13",
-      "source": "外資偷買",
-      "code": "2474",
-      "name": "可成",
-      "message": "新匯入｜鎖碼 1.56% / 位階 35.3% / 距EMA60 +3.17%"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "2603",
-      "name": "長榮",
-      "message": "新擠進盤中成交值前 50 名（現價 269.5，+3.25%）"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "3029",
-      "name": "零壹",
-      "message": "新擠進盤中成交值前 50 名（現價 184.5，+8.21%）"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "3374",
-      "name": "精材",
-      "message": "新擠進盤中成交值前 50 名（現價 276.0，+3.75%）"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "3704",
-      "name": "合勤控",
-      "message": "新擠進盤中成交值前 50 名（現價 58.8，+5.00%）"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "5483",
-      "name": "中美晶",
-      "message": "新擠進盤中成交值前 50 名（現價 161.5，-0.92%）"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "6182",
-      "name": "合晶",
-      "message": "新擠進盤中成交值前 50 名（現價 62.1，+2.13%）"
-    },
-    {
-      "time": "20:24",
-      "source": "成值新上榜",
-      "code": "6442",
-      "name": "光聖",
-      "message": "新擠進盤中成交值前 50 名（現價 996.0，+0.10%）"
-    },
-    {
-      "time": "23:39",
+      "time": "10:39",
       "source": "週趨勢",
       "code": "6526",
       "name": "達發",
-      "message": "拉回至 5MA 進場區（現價 897.0）"
+      "message": "拉回至 5MA 進場區（現價 900.0）"
     },
     {
-      "time": "23:39",
+      "time": "10:39",
+      "source": "起漲週",
+      "code": "2395",
+      "name": "研華",
+      "message": "拉回至 5MA/10MA 進場區（現價 812.0）"
+    },
+    {
+      "time": "10:39",
+      "source": "起漲週",
+      "code": "2049",
+      "name": "上銀",
+      "message": "拉回至 5MA/10MA 進場區（現價 395.0）"
+    },
+    {
+      "time": "10:39",
       "source": "起漲週",
       "code": "4576",
       "name": "大銀微系統",
-      "message": "拉回至 5MA 進場區（現價 303.0）"
+      "message": "拉回至 5MA/10MA 進場區（現價 306.0）"
     },
     {
-      "time": "23:39",
+      "time": "10:39",
       "source": "老闆型",
       "code": "3661",
       "name": "世芯-KY",
-      "message": "碰到半年線，可打一筆（半年線停損）（現價 3920.0）"
+      "message": "交界循環，碰到季線打第二筆（現價 3995.0）"
     },
     {
-      "time": "23:39",
-      "source": "老闆型",
-      "code": "3661",
-      "name": "世芯-KY",
-      "message": "交界循環，碰到季線打第二筆（現價 3920.0）"
-    },
-    {
-      "time": "23:39",
+      "time": "10:39",
       "source": "老闆型",
       "code": "2468",
       "name": "華經",
-      "message": "交界循環，拉回 20MA～季線可打第一筆（現價 65.0）"
+      "message": "交界循環，拉回 20MA～季線可打第一筆（現價 67.8）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "2468",
+      "name": "華經",
+      "message": "新擠進盤中成交值前 50 名（現價 67.8，+4.30%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "2480",
+      "name": "敦陽科",
+      "message": "新擠進盤中成交值前 50 名（現價 251.0，+7.95%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "3014",
+      "name": "聯陽",
+      "message": "新擠進盤中成交值前 50 名（現價 158.0，+6.39%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "3163",
+      "name": "波若威",
+      "message": "新擠進盤中成交值前 50 名（現價 401.5，+2.81%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "3491",
+      "name": "昇達科",
+      "message": "新擠進盤中成交值前 50 名（現價 1555.0，+4.36%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "3532",
+      "name": "台勝科",
+      "message": "新擠進盤中成交值前 50 名（現價 202.5，+1.75%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "4540",
+      "name": "全球傳動",
+      "message": "新擠進盤中成交值前 50 名（現價 80.2，+8.67%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "6166",
+      "name": "凌華",
+      "message": "新擠進盤中成交值前 50 名（現價 142.0，+3.27%）"
+    },
+    {
+      "time": "10:39",
+      "source": "成值新上榜",
+      "code": "6690",
+      "name": "安碁資訊",
+      "message": "新擠進盤中成交值前 50 名（現價 449.5，+9.90%）"
     }
   ],
   "state": {
-    "date": "2026-12-30",
-    "last_updated": "2026-12-30 23:39",
+    "date": "2026-12-31",
+    "last_updated": "2026-12-31 10:39",
     "sent_alert_keys": [
-      "FS|2026-12-30|1326",
-      "FS|2026-12-30|2353",
-      "FS|2026-12-30|2385",
-      "FS|2026-12-30|2468",
-      "FS|2026-12-30|2474",
-      "FS|2026-12-30|2615",
-      "FS|2026-12-30|2634",
-      "FS|2026-12-30|3035",
-      "FS|2026-12-30|3533",
-      "FS|2026-12-30|3563",
-      "FS|2026-12-30|3706",
-      "FS|2026-12-30|4904",
-      "FS|2026-12-30|4919",
-      "FS|2026-12-30|4938",
-      "FS|2026-12-30|6139",
-      "FS|2026-12-30|6414",
-      "FS|2026-12-30|6426",
-      "FS|2026-12-30|6472",
-      "FS|2026-12-30|6505",
-      "FS|2026-12-30|6533",
-      "FS|2026-12-30|7750",
-      "FS|2026-12-30|8926",
-      "TN|2026-12-30|2603",
-      "TN|2026-12-30|3029",
-      "TN|2026-12-30|3374",
-      "TN|2026-12-30|3704",
-      "TN|2026-12-30|5483",
-      "TN|2026-12-30|6182",
-      "TN|2026-12-30|6442",
+      "TN|2026-12-31|2468",
+      "TN|2026-12-31|2480",
+      "TN|2026-12-31|3014",
+      "TN|2026-12-31|3163",
+      "TN|2026-12-31|3491",
+      "TN|2026-12-31|3532",
+      "TN|2026-12-31|4540",
+      "TN|2026-12-31|6166",
+      "TN|2026-12-31|6690",
       "WL|boss_type|2468|MA20_60_1",
-      "WL|boss_type|3661|MA120",
       "WL|boss_type|3661|MA60_2",
+      "WL|surge_week|2049|PB",
+      "WL|surge_week|2395|PB",
       "WL|surge_week|4576|PB",
+      "WL|weekly_trend|2049|PB",
+      "WL|weekly_trend|2395|PB",
       "WL|weekly_trend|6526|PB"
     ],
     "closing_done_date": "2026-12-30",
-    "turnover_new_done_date": "2026-12-30",
+    "turnover_new_done_date": "2026-12-31",
     "foreign_stealth_done_date": "2026-12-30"
   }
 }
