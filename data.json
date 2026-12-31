@@ -35,6 +35,18 @@
       "tranche_count": 1,
       "last_buy_price": 3945,
       "notified_keys": []
+    },
+    {
+      "id": "6510_myb08awk",
+      "code": "6510",
+      "strategy": "growth_10",
+      "avg_cost": 1700,
+      "shares": 1,
+      "buy_date": "",
+      "half_year_entry": false,
+      "tranche_count": 1,
+      "last_buy_price": 1700,
+      "notified_keys": []
     }
   ],
   "watchlists": {
