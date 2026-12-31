@@ -23,6 +23,18 @@
       "tranche_count": 1,
       "last_buy_price": 268,
       "notified_keys": []
+    },
+    {
+      "id": "3661_myawpx3c",
+      "code": "3661",
+      "strategy": "boss_type",
+      "avg_cost": 3945,
+      "shares": 1,
+      "buy_date": "2026-12-31",
+      "half_year_entry": true,
+      "tranche_count": 1,
+      "last_buy_price": 3945,
+      "notified_keys": []
     }
   ],
   "watchlists": {
