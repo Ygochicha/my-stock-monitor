@@ -223,7 +223,7 @@
       "macd_hist": 2.31,
       "date": "2026-12-31"
     },
-    "updated_at": "2027-01-01 13:01"
+    "updated_at": "2027-01-01 18:01"
   },
   "quotes": {
     "2049": {
@@ -942,7 +942,7 @@
   ],
   "state": {
     "date": "2027-01-01",
-    "last_updated": "2027-01-01 13:01",
+    "last_updated": "2027-01-01 18:01",
     "sent_alert_keys": [
       "WL|boss_type|2468|MA20_60_1",
       "WL|boss_type|3661|MA60_2",
